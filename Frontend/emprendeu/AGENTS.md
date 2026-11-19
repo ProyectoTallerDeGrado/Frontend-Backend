@@ -209,12 +209,11 @@ consumidos desde componentes cliente.
 - **Variable de entorno:** `API_URL` (por defecto `http://localhost:8000/api/v1`).
   Plantilla en `.env.example`; local en `.env.local`. No hace falta CORS.
 - **Dos barreras:** `proxy.ts` (sin cookie → `/login`) y `requireSession()` en el layout
-  de `(app)`, que valida el token con `GET /auth/me`. `/login` y `/register` redirigen a
-  `/` si ya hay sesión.
+  de `(app)`, que valida el token con `GET /auth/me`. `/login` redirige a
+  `/panel` si ya hay sesión.
 - **El panel es solo para personal.** Una cuenta con rol `emprendedor` se rechaza en el
-  login («usa la app móvil»). El registro público siempre crea un **emprendedor**, así
-  que la cuenta nueva no entra al panel hasta que un administrador le cambie el rol
-  (`PATCH /users/{id}/rol`).
+  login («usa la app móvil»). La web no tiene registro: el login no ofrece «Solicitar una cuenta», y las
+  solicitudes de ingreso llegan por `/apply` a Admisiones. Las cuentas del personal las crea un administrador.
 - Los formularios usan `useActionState`; los errores del contrato (`error.code`) se
   traducen a mensajes en `actions.ts`. Las respuestas del backend se validan con zod
   (`features/auth/schemas/api-schemas.ts`).

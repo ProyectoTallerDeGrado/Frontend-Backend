@@ -56,12 +56,6 @@ export function LoginForm() {
         >
           ¿Olvidaste tu contraseña?
         </Link>
-        <Link
-          href="/apply"
-          className="inline-flex min-h-11 items-center self-center text-[15px] font-semibold text-primary hover:text-primary-hover"
-        >
-          Solicitar una cuenta
-        </Link>
       </form>
       <SecurityNotice>
         Acceso protegido por autenticación. Las acciones sensibles quedan

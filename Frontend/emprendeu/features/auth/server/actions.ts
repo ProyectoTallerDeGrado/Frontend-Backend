@@ -12,7 +12,6 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   loginSchema,
-  registerSchema,
 } from "../schemas/auth-schemas";
 import { loginResponseSchema } from "../schemas/api-schemas";
 import { MOBILE_ONLY_ROLE, type FormState } from "../types";
@@ -69,36 +68,6 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     return { message: messageFor(error), values };
   }
   redirect("/panel");
-}
-
-export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = { name: text(formData, "name").trim(), email: text(formData, "email").trim() };
-  const parsed = registerSchema.safeParse({
-    ...values,
-    password: text(formData, "password"),
-    confirmPassword: text(formData, "confirmPassword"),
-  });
-  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
-
-  try {
-    await apiFetch("/auth/register", {
-      method: "POST",
-      body: {
-        nombre_completo: parsed.data.name,
-        email: parsed.data.email,
-        password: parsed.data.password,
-      },
-    });
-  } catch (error) {
-    if (error instanceof ApiError && error.code === "email_taken") {
-      return { errors: { email: "Ya existe una cuenta con ese correo." }, values };
-    }
-    if (error instanceof ApiError && error.code === "invalid_name") {
-      return { errors: { name: "Ingresa nombre y apellido." }, values };
-    }
-    return { message: messageFor(error), values };
-  }
-  redirect("/login?registrado=1");
 }
 
 /**

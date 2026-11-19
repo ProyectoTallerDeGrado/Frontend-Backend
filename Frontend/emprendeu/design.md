@@ -274,9 +274,7 @@ Cargar con `next/font/google` (no `<link>`) y asignar a `--font-sans` (DM Sans) 
 
 > **Estado:** las 7 pantallas de este documento están implementadas y conectadas al backend (ver `AGENTS.md` §«Cómo está armado el panel»). Diferencias respecto al mockup: el drawer «Nuevo usuario» muestra la **contraseña temporal** que genera el servidor (una sola vez); la tabla de usuarios permite **cambiar el rol**; Parámetros añade «Evaluar alertas ahora»; Auditoría añade el filtro «Negocio» y paginación; las listas del resumen usan datos reales (emprendimientos activos y alertas abiertas en lugar de «acciones auditadas»).
 >
-> **Implementado y conectado al backend:** `/login` y `/register` (feature `auth`). La cuenta que crea el registro es de **emprendedor** (sin acceso al panel hasta que un administrador le asigne un rol); el login rechaza a los emprendedores. Aviso de éxito en `/login?registrado=1`.
-> El registro no existía en el mockup: se diseñó con
-> el mismo layout (título «Solicitar acceso», nombre, correo, contraseña y confirmación, aviso de revisión).
+> **Implementado y conectado al backend:** `/login` (feature `auth`). El login no ofrece registro: las cuentas del personal las crea un administrador, y los emprendedores entran por la postulación (`/apply`, que llega a Admisiones). El login rechaza a los emprendedores.
 
 ## 4. Pantalla 1 — Ingreso administrador (`/login`)
 

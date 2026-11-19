@@ -8,7 +8,6 @@ export { BrandPanel } from "./components/brand-panel";
 export { LoginView } from "./components/login-view";
 export { ForgotPasswordView } from "./components/forgot-password-view";
 export { ResetPasswordView } from "./components/reset-password-view";
-export { RegisterView } from "./components/register-view";
 export { authedDownload, authedFetch, hasPermission } from "./server/authed-fetch";
 export { getSession, requireSession } from "./server/session";
 export { ROLE_LABELS } from "./types";
