@@ -152,3 +152,9 @@ export const COACH_CHAT = {
   answer: "Habla con 5 posibles clientes antes de construir nada. Pregunta cómo resuelven hoy el problema.",
   source: "Guía de validación del CIE-U",
 } as const;
+
+/** Etiquetas accesibles de la vista de la mascota 3D. */
+export const MASCOT = {
+  sectionLabel: "Mascota del CIE-U",
+  canvasLabel: "Bombilla amigable, la mascota del CIE-U",
+} as const;
