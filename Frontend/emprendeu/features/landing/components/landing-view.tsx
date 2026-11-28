@@ -5,6 +5,7 @@ import { Essentials } from "./essentials";
 import { Faq } from "./faq";
 import { Hero } from "./hero";
 import { JourneySection } from "./journey-section";
+import { MascotReview } from "./mascot-review";
 import { MotionToggle } from "./motion-toggle";
 import { ProblemSolution } from "./problem-solution";
 import { SiteFooter } from "./site-footer";
@@ -31,6 +32,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       <SiteHeader signedIn={signedIn} />
       <main id="contenido" tabIndex={-1} className="outline-none">
         <Hero />
+        <MascotReview />
         <ProblemSolution />
         <JourneySection />
         <AppShowcase />
