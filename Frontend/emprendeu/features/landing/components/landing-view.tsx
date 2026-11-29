@@ -1,3 +1,7 @@
+import { registerFairAction, type PublicEcosystem } from "@/features/ecosystem";
+
+import { FALLBACK_ECOSYSTEM } from "../content";
+import { AlliesFloating } from "./allies-floating";
 import { AppShowcase } from "./app-showcase";
 import { ApplySteps } from "./apply-steps";
 import { ClosingCta } from "./closing-cta";
@@ -5,17 +9,38 @@ import { Essentials } from "./essentials";
 import { Faq } from "./faq";
 import { Hero } from "./hero";
 import { JourneySection } from "./journey-section";
+import { MascotReview } from "./mascot-review";
+import { MentorsDirectory } from "./mentors-directory";
 import { MotionToggle } from "./motion-toggle";
-import { ProblemSolution } from "./problem-solution";
+import { PublicCalendar } from "./public-calendar";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
-import { StaffStrip } from "./staff-strip";
+
+function resolveEcosystem(live: PublicEcosystem | null): PublicEcosystem {
+  if (!live) return FALLBACK_ECOSYSTEM;
+  return {
+    aliados: live.aliados.length > 0 ? live.aliados : FALLBACK_ECOSYSTEM.aliados,
+    proyectos: live.proyectos.length > 0 ? live.proyectos : FALLBACK_ECOSYSTEM.proyectos,
+    mentores: live.mentores.length > 0 ? live.mentores : FALLBACK_ECOSYSTEM.mentores,
+    actividades: live.actividades.length > 0 ? live.actividades : FALLBACK_ECOSYSTEM.actividades,
+  };
+}
 
 /**
- * Landing pública del CIE-U, contada como historia: gancho → el problema y el giro (el único momento
- * grande) → el camino → qué contiene la app → quién está detrás → lo esencial → cómo postular → dudas → cierre.
+ * Landing pública del CIE-U en tres bloques claros:
+ * 1) El programa: Hero → Aliados → El camino (seis fases) → La app → Mascota (pruebas)
+ * 2) El ecosistema: Docentes y jurados → Agenda pública y ferias
+ * 3) Empieza hoy: Lo esencial → Cómo postular → Preguntas → Cierre
  */
-export function LandingView({ signedIn }: { signedIn: boolean }) {
+export function LandingView({
+  signedIn,
+  ecosystem = null,
+}: {
+  signedIn: boolean;
+  ecosystem?: PublicEcosystem | null;
+}) {
+  const data = resolveEcosystem(ecosystem);
+
   return (
     <div className="landing flex min-h-screen flex-col bg-background">
       {/* Sin JavaScript no hay animaciones: el contenido debe verse igual. */}
@@ -31,14 +56,16 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       <SiteHeader signedIn={signedIn} />
       <main id="contenido" tabIndex={-1} className="outline-none">
         <Hero />
-        <ProblemSolution />
+        <AlliesFloating allies={data.aliados} />
         <JourneySection />
         <AppShowcase />
-        <StaffStrip />
+        <MascotReview />
+        <MentorsDirectory mentors={data.mentores} />
+        <PublicCalendar activities={data.actividades} onRegisterFair={registerFairAction} />
         <Essentials />
         <ApplySteps />
         <Faq />
-        <ClosingCta />
+        <ClosingCta allies={data.aliados} />
       </main>
       <SiteFooter signedIn={signedIn} />
       <MotionToggle />

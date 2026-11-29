@@ -80,7 +80,7 @@ export function AppShowcase() {
   });
 
   return (
-    <section ref={ref} data-anim="pending" id="app" aria-labelledby="app-title" className="scroll-mt-16 overflow-x-clip bg-card py-24 sm:py-32">
+    <section ref={ref} data-anim="pending" id="app" aria-labelledby="app-title" className="scroll-mt-16 overflow-x-clip bg-card py-24 sm:py-28">
       <Container>
         <SectionHeading id="app-title">Todo cabe en tu bolsillo.</SectionHeading>
         <SectionLead>Al entrar al programa recibes la app del emprendedor. Esto es lo que trae.</SectionLead>

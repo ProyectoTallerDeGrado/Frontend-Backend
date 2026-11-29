@@ -7,6 +7,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from emprendeu.core.security import hash_password
+from emprendeu.modules.ecosystem import get_fair_limiter
 from emprendeu.modules.entrepreneurs import EntrepreneurService
 from emprendeu.modules.entrepreneurs.admission_service import get_admission_limiter
 from emprendeu.modules.users.dependencies import get_login_limiter, get_reset_limiter
@@ -64,3 +65,4 @@ def _reset_login_limiter() -> None:
     get_login_limiter().reset()
     get_reset_limiter().reset()
     get_admission_limiter().reset()
+    get_fair_limiter().reset()

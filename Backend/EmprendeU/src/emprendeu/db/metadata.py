@@ -14,6 +14,7 @@ from emprendeu.modules import (  # noqa: F401  (import por efecto: registra las 
     alerts,
     audit,
     documents,
+    ecosystem,
     entrepreneurs,
     gamification,
     indicators,

@@ -1,3 +1,5 @@
+import type { PublicEcosystem } from "@/features/ecosystem";
+
 /**
  * Textos de la landing. Sin estadísticas inventadas. Confirmado con el CIE-U: postular y participar es
  * gratis, es para estudiantes de la UAGRM y el coach IA funciona también sin internet.
@@ -11,6 +13,7 @@ export const CTA = {
   staff: "Personal CIE-U",
   panel: "Ir al panel",
   howItWorks: "Ver cómo funciona",
+  registerFair: "Postular a feria",
 } as const;
 
 /**
@@ -19,51 +22,68 @@ export const CTA = {
  */
 export const APP_DOWNLOAD_URL: string | null = null;
 
-/** Anclas de la cabecera (escritorio). */
+/** Anclas de la cabecera (escritorio y móvil). */
 export const NAV_LINKS = [
-  { href: "#problema", label: "El problema" },
   { href: "#camino", label: "El camino" },
-  { href: "#app", label: "La app" },
-  { href: "#esencial", label: "Lo esencial" },
+  { href: "#mentores", label: "Mentores" },
+  { href: "#agenda", label: "Agenda" },
   { href: "#preguntas", label: "Preguntas" },
 ] as const;
-
-/** Palabras que rotan en el titular del hero («Tu ___ no debería morir en un cuaderno»). */
-export const HERO_WORDS = ["idea", "app", "tienda", "marca", "startup"] as const;
 
 /** Lo que gira alrededor de la idea en el hero. */
 export const ORBIT_LABELS = ["Mentorías", "Coach IA", "Retos y XP", "Capacitaciones", "Comunidad"] as const;
 
-/** El problema y su respuesta: cada nota se voltea en la sección «El giro». */
-export const PROBLEMS = [
-  { problem: "No sé por dónde empezar", answer: "Un camino en 4 etapas, con retos claros", icon: "route" },
-  { problem: "Nadie revisa lo que hago", answer: "Un asesor asignado que te acompaña", icon: "mentor" },
-  { problem: "Me trabo y no tengo a quién preguntar", answer: "Coach IA a cualquier hora, también sin internet", icon: "bot" },
-  { problem: "Lo dejo para después", answer: "Retos con XP, y avisos si te frenas", icon: "trophy" },
-  { problem: "No sé nada de finanzas", answer: "Capacitaciones del programa", icon: "cap" },
-  { problem: "Estoy solo en esto", answer: "Tu equipo y una comunidad que emprende", icon: "people" },
-] as const;
-
-export type ProblemIcon = (typeof PROBLEMS)[number]["icon"];
-
-export const STAGES = [
+/** «El camino»: las seis fases del emprendimiento (solo en la landing; el programa registra cuatro etapas). */
+export const PHASES = [
   {
+    numeral: "I",
+    icon: "idea",
+    name: "Ideación / Prototipado",
+    text: "Conviertes una idea en algo que se puede mostrar: bocetas la solución y armas un primer prototipo.",
+  },
+  {
+    numeral: "II",
+    icon: "validate",
     name: "Preincubación",
     text: "Validas el problema, hablas con posibles clientes y defines tu propuesta de valor.",
   },
   {
+    numeral: "III",
+    icon: "build",
     name: "Incubación",
     text: "Construyes un prototipo, haces tus primeras ventas de prueba y ordenas los números.",
   },
   {
-    name: "Crecimiento",
-    text: "Presentas tu plan financiero y creces con clientes reales.",
+    numeral: "IV",
+    icon: "grow",
+    name: "Crecimiento / Consolidación",
+    text: "Presentas tu plan financiero, consolidas tu modelo y creces con clientes reales.",
   },
   {
+    numeral: "V",
+    icon: "scale",
+    name: "Escalabilidad",
+    text: "Piensas en expandir y replicar tu modelo: más clientes, nuevos mercados y un equipo que crece.",
+  },
+  {
+    numeral: "VI",
+    icon: "graduate",
     name: "Graduación",
     text: "Tu emprendimiento camina solo y sigue en la red del CIE-U.",
   },
 ] as const;
+
+export type PhaseIcon = (typeof PHASES)[number]["icon"];
+
+/** Textos de la apertura y el cierre del recorrido de fases. */
+export const JOURNEY = {
+  label: "Las etapas",
+  titleLines: ["UN EMPRENDIMIENTO", "NO NACE", "DE GOLPE."],
+  text: "En el CIE-U avanzas por fases, una a la vez: cada etapa tiene retos claros y la coordinación te pasa a la siguiente cuando tu emprendimiento está listo.",
+  hint: "SIGUE BAJANDO →",
+  outroLines: ["Y ESTO ES", "UN SOLO CAMINO."],
+  outroText: "Con asesor, Coach IA, retos y comunidad en cada fase. Es gratis y es para estudiantes de la UAGRM.",
+} as const;
 
 /** Lo que contiene la app (cada paso cambia la pantalla del teléfono). */
 export const APP_FEATURES = [
@@ -93,15 +113,6 @@ export type AppFeatureKey = (typeof APP_FEATURES)[number]["key"];
 
 /** Pestañas de la barra inferior de la app de ejemplo. */
 export const PHONE_TABS = ["Inicio", "Camino", "Coach", "Mentorías", "Perfil"] as const;
-
-/** «Y detrás de la app, personas»: el seguimiento del personal, contado desde el lado del estudiante. */
-export const STAFF_POINTS = [
-  { icon: "alert", text: "Si te frenas, salta una alerta y alguien te busca." },
-  { icon: "calendar", text: "Tu asesor ve tus sesiones, avances y compromisos." },
-  { icon: "chart", text: "La coordinación decide contigo cuándo pasas de etapa." },
-] as const;
-
-export type StaffIcon = (typeof STAFF_POINTS)[number]["icon"];
 
 /** «Lo esencial»: solo datos confirmados. Fechas de convocatoria y contacto se agregan cuando el CIE-U los dé. */
 export const ESSENTIALS = [
@@ -152,3 +163,298 @@ export const COACH_CHAT = {
   answer: "Habla con 5 posibles clientes antes de construir nada. Pregunta cómo resuelven hoy el problema.",
   source: "Guía de validación del CIE-U",
 } as const;
+
+/** Mascota 3D: textos de la sección y botones para probar cada estado de animación. */
+export const MASCOT = {
+  sectionLabel: "Mascota del CIE-U",
+  canvasLabel: "Bombilla amigable, la mascota del CIE-U",
+  statesLabel: "Probar estados de la mascota",
+  /** Estados que muestra la página `/mascota`. */
+  studioStates: [
+    { id: "bienvenida", label: "Bienvenida", hint: "Saluda con la palma abierta y te invita a pasar." },
+    { id: "celebrando", label: "Celebrando", hint: "Salta de alegría con los puños arriba." },
+    { id: "descansando", label: "Descansando", hint: "Se sienta con sueño y tres puntos de luz sobre la cabeza." },
+    { id: "esperando", label: "Esperando respuesta", hint: "Junta las manos al pecho y espera con cara de preocupación." },
+    { id: "pensando", label: "Pensando", hint: "Se lleva la mano al mentón y mira hacia arriba." },
+  ],
+  studioTitle: "Conoce a la mascota del CIE-U",
+  studioLead: "Arrastra para girarla y usa la rueda o dos dedos para acercarte.",
+  studioLink: "Verla en 3D con animaciones",
+  studioBack: "Volver al inicio",
+} as const;
+
+export type MascotState = (typeof MASCOT.studioStates)[number]["id"];
+
+/**
+ * Datos de respaldo del portal del ecosistema cuando el backend no está disponible o aún no tiene
+ * registros cargados. Los campos de imagen/logo quedan en `null` para mostrar los recuadros de
+ * reserva hasta recibir los activos oficiales del CIE-U.
+ */
+export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
+  aliados: [
+    {
+      aliado_id: 1,
+      nombre: "FCEE · UAGRM",
+      tipo: "universidad",
+      descripcion: "Facultad de Ciencias Económicas y Empresariales.",
+      logo_url: null,
+      sitio_web_url: null,
+      orden: 1,
+      activo: true,
+    },
+    {
+      aliado_id: 2,
+      nombre: "Distrito Emprende · GAMSC",
+      tipo: "municipio",
+      descripcion: "Programa municipal de ferias y fortalecimiento emprendedor.",
+      logo_url: null,
+      sitio_web_url: null,
+      orden: 2,
+      activo: true,
+    },
+    {
+      aliado_id: 3,
+      nombre: "Entidad colaboradora",
+      tipo: "entidad",
+      descripcion: "Vinculación empresarial y mentoría sectorial.",
+      logo_url: null,
+      sitio_web_url: null,
+      orden: 3,
+      activo: true,
+    },
+    {
+      aliado_id: 4,
+      nombre: "ONG Aliada de Impacto",
+      tipo: "ong",
+      descripcion: "Formación juvenil y acompañamiento técnico.",
+      logo_url: null,
+      sitio_web_url: null,
+      orden: 4,
+      activo: true,
+    },
+    {
+      aliado_id: 5,
+      nombre: "Red de Innovación Verde",
+      tipo: "ong",
+      descripcion: "Impulso a proyectos sostenibles y economía circular.",
+      logo_url: null,
+      sitio_web_url: null,
+      orden: 5,
+      activo: true,
+    },
+    {
+      aliado_id: 6,
+      nombre: "Hub Tecnológico Aliado",
+      tipo: "empresa",
+      descripcion: "Espacio de prototipado y soporte tecnológico.",
+      logo_url: null,
+      sitio_web_url: null,
+      orden: 6,
+      activo: true,
+    },
+  ],
+  proyectos: [
+    {
+      proyecto_vitrina_id: 1,
+      nombre: "AgroSensor",
+      sector: "tecnologica",
+      subsector: "Agrotecnología e IoT",
+      resumen: "Sensores de humedad de bajo costo para pequeños agricultores del norte integrado.",
+      etapa: "Incubación",
+      equipo: "FCEE · UAGRM",
+      imagen_url: null,
+      sitio_web_url: null,
+      orden: 1,
+      activo: true,
+    },
+    {
+      proyecto_vitrina_id: 2,
+      nombre: "Delivery Barrio",
+      sector: "tecnologica",
+      subsector: "Plataforma de comercio local",
+      resumen: "Aplicación liviana de pedidos y reposición para tiendas de barrio en Santa Cruz.",
+      etapa: "Preincubación",
+      equipo: "Estudiantes UAGRM",
+      imagen_url: null,
+      sitio_web_url: null,
+      orden: 2,
+      activo: true,
+    },
+    {
+      proyecto_vitrina_id: 3,
+      nombre: "Café Altiplano",
+      sector: "gastronomica",
+      subsector: "Cafetería de especialidad",
+      resumen: "Tostaduría y barra de café boliviano con trazabilidad directa desde los Yungas.",
+      etapa: "Incubación",
+      equipo: "FCEE · UAGRM",
+      imagen_url: null,
+      sitio_web_url: null,
+      orden: 3,
+      activo: true,
+    },
+    {
+      proyecto_vitrina_id: 4,
+      nombre: "Posada del Oriente",
+      sector: "gastronomica",
+      subsector: "Hotelería y cocina regional",
+      resumen: "Experiencias de hospedaje boutique con gastronomía cruceña de temporada.",
+      etapa: "Crecimiento",
+      equipo: "Turismo y Negocios",
+      imagen_url: null,
+      sitio_web_url: null,
+      orden: 4,
+      activo: true,
+    },
+    {
+      proyecto_vitrina_id: 5,
+      nombre: "Tejidos Andinos",
+      sector: "textil_artesanal",
+      subsector: "Moda y tejido artesanal",
+      resumen: "Prendas contemporáneas tejidas a mano junto a asociaciones locales de artesanas.",
+      etapa: "Crecimiento",
+      equipo: "Diseño y Gestión",
+      imagen_url: null,
+      sitio_web_url: null,
+      orden: 5,
+      activo: true,
+    },
+    {
+      proyecto_vitrina_id: 6,
+      nombre: "EcoEnvases",
+      sector: "verde_sostenible",
+      subsector: "Empaques compostables",
+      resumen: "Envases biodegradables para gastronomía fabricados con fibra residual de caña de azúcar.",
+      etapa: "Preincubación",
+      equipo: "FCEE · UAGRM",
+      imagen_url: null,
+      sitio_web_url: null,
+      orden: 6,
+      activo: true,
+    },
+  ],
+  mentores: [
+    {
+      mentor_publico_id: 1,
+      nombre: "MSc. Rodrigo Vaca Suárez",
+      rol: "docente",
+      especialidad: "Validación de mercado y modelos de negocio",
+      institucion: "FCEE · UAGRM",
+      biografia: "Docente de administración estratégica y asesor de equipos universitarios en etapa temprana.",
+      foto_url: null,
+      linkedin_url: "https://www.linkedin.com",
+      instagram_url: null,
+      sitio_web_url: null,
+      orden: 1,
+      activo: true,
+    },
+    {
+      mentor_publico_id: 2,
+      nombre: "Lic. Patricia Hurtado Camacho",
+      rol: "docente",
+      especialidad: "Finanzas aplicadas y estructura de costos",
+      institucion: "FCEE · UAGRM",
+      biografia: "Especialista en finanzas para pymes y evaluación económica de emprendimientos emergentes.",
+      foto_url: null,
+      linkedin_url: "https://www.linkedin.com",
+      instagram_url: null,
+      sitio_web_url: null,
+      orden: 2,
+      activo: true,
+    },
+    {
+      mentor_publico_id: 3,
+      nombre: "Ing. Marcelo Justiniano Paz",
+      rol: "jurado",
+      especialidad: "Producto digital, software y escalamiento",
+      institucion: "Ecosistema Tech Santa Cruz",
+      biografia: "Jurado en competencias de innovación tecnológica y mentor de equipos de base digital.",
+      foto_url: null,
+      linkedin_url: "https://www.linkedin.com",
+      instagram_url: null,
+      sitio_web_url: "https://example.org",
+      orden: 3,
+      activo: true,
+    },
+    {
+      mentor_publico_id: 4,
+      nombre: "Dra. Verónica Salvatierra Roca",
+      rol: "jurado",
+      especialidad: "Economía circular y proyectos sostenibles",
+      institucion: "Red de Impacto Verde",
+      biografia: "Evaluadora de emprendimientos de triple impacto, sostenibilidad y cadenas locales.",
+      foto_url: null,
+      linkedin_url: "https://www.linkedin.com",
+      instagram_url: "https://www.instagram.com",
+      sitio_web_url: null,
+      orden: 4,
+      activo: true,
+    },
+  ],
+  actividades: [
+    {
+      actividad_id: 1,
+      titulo: "Feria Municipal Distrito Emprende",
+      tipo: "feria",
+      alcance: "local",
+      fecha_inicio: "2026-12-12T13:00:00Z",
+      fecha_fin: "2026-12-13T22:00:00Z",
+      lugar: "Parque Urbano Central · Santa Cruz",
+      modalidad: "presencial",
+      descripcion: "Espacio municipal para exponer productos, validar ventas en vivo y conectar con compradores locales.",
+      enlace_externo: null,
+      registro_feria_abierto: true,
+      cupos: 40,
+      inscritos: 12,
+      activo: true,
+    },
+    {
+      actividad_id: 2,
+      titulo: "Feria Universitaria CIE-U · Expo Ideas",
+      tipo: "feria",
+      alcance: "local",
+      fecha_inicio: "2026-12-19T14:00:00Z",
+      fecha_fin: null,
+      lugar: "Campus FCEE · UAGRM",
+      modalidad: "presencial",
+      descripcion: "Muestra semestral de prototipos estudiantiles y ronda relámpago de retroalimentación con jurados.",
+      enlace_externo: null,
+      registro_feria_abierto: true,
+      cupos: 30,
+      inscritos: 9,
+      activo: true,
+    },
+    {
+      actividad_id: 3,
+      titulo: "Convocatoria Internacional Hult Prize OnCampus",
+      tipo: "convocatoria",
+      alcance: "internacional",
+      fecha_inicio: "2027-01-15T15:00:00Z",
+      fecha_fin: "2027-02-20T23:59:00Z",
+      lugar: "Postulación global · Sede UAGRM",
+      modalidad: "hibrida",
+      descripcion: "Competencia internacional de emprendimiento universitario de impacto con pase a semifinales regionales.",
+      enlace_externo: "https://www.hultprize.org",
+      registro_feria_abierto: false,
+      cupos: null,
+      inscritos: 0,
+      activo: true,
+    },
+    {
+      actividad_id: 4,
+      titulo: "Demo Day & Pitch de Invierno",
+      tipo: "evento",
+      alcance: "local",
+      fecha_inicio: "2027-02-05T19:00:00Z",
+      fecha_fin: null,
+      lugar: "Auditorio FCEE · UAGRM",
+      modalidad: "presencial",
+      descripcion: "Presentación abierta de equipos graduados frente a docentes, aliados institucionales e invitados.",
+      enlace_externo: null,
+      registro_feria_abierto: false,
+      cupos: null,
+      inscritos: 0,
+      activo: true,
+    },
+  ],
+};

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 
 import { getSession } from "@/features/auth";
+import { getPublicEcosystem } from "@/features/ecosystem";
 import { LandingView } from "@/features/landing";
 import { env } from "@/lib/env";
 
 const title = "CIE-U · Emprende desde la universidad";
 const description =
-  "El Centro de Innovación y Emprendimiento Universitario de la FCEE · UAGRM acompaña a estudiantes que emprenden: mentorías, retos, coach IA y capacitaciones. Gratis.";
+  "El Centro de Innovación y Emprendimiento Universitario de la FCEE · UAGRM acompaña a estudiantes que emprenden: mentorías, retos, coach IA, ferias y agenda pública. Gratis.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
@@ -25,7 +26,10 @@ export const metadata: Metadata = {
 };
 
 export default async function LandingPage() {
-  // La portada no depende del backend: si no responde, se muestra como a un visitante sin sesión.
-  const session = await getSession().catch(() => null);
-  return <LandingView signedIn={Boolean(session)} />;
+  // La portada tolera la caída del backend: sin API muestra el visitante sin sesión y datos de respaldo.
+  const [session, ecosystem] = await Promise.all([
+    getSession().catch(() => null),
+    getPublicEcosystem(),
+  ]);
+  return <LandingView signedIn={Boolean(session)} ecosystem={ecosystem} />;
 }

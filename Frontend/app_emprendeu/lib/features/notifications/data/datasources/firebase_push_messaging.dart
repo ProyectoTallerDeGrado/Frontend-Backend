@@ -54,7 +54,10 @@ class FirebasePushMessaging implements PushMessaging {
     if (_ready != true) return null;
     try {
       // ignore: deprecated_member_use
-      return await FirebaseMessaging.instance.getToken();
+      final token = await FirebaseMessaging.instance.getToken();
+      // Solo en depuración: sirve para «Send test message» en la consola de Firebase.
+      if (kDebugMode) debugPrint('FCM TOKEN: $token');
+      return token;
     } catch (e) {
       debugPrint('No se obtuvo el token FCM: $e');
       return null;

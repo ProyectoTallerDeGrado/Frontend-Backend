@@ -166,7 +166,7 @@ async def test_cu31_rechazos_de_la_subida_no_dejan_rastro(
     # sin texto util en un PDF (pagina en blanco): tambien 422
     blank_pdf = await up("blanco.pdf", _pdf(""))
     assert blank_pdf.status_code == 422
-    huge = await up("grande.txt", b"a" * (10 * 1024 * 1024 + 1))
+    huge = await up("grande.txt", b"a" * (25 * 1024 * 1024 + 1))
     assert huge.status_code == 413
     # permisos: el asesor y el emprendedor no administran la base
     assert (await up("a.txt", COSTOS.encode(), h["asesor"])).status_code == 403

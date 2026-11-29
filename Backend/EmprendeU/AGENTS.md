@@ -133,6 +133,7 @@ ingles; nombres de tabla y columna en espanol, porque los fija la base.
 | `documents` | `documentos` |
 | `audit` | `bitacora` |
 | `notifications` | `notificaciones`*, `dispositivos_push`* |
+| `ecosystem` | `mentores_publicos`*, `aliados_institucionales`*, `proyectos_vitrina`*, `actividades_publicas`*, `postulaciones_feria`* |
 
 Al anadir un modulo: registrarlo en esta tabla, en `db/metadata.py` y, si expone
 HTTP, en `api/v1.py`.
@@ -191,6 +192,7 @@ Todos cuelgan de `/api/v1`. `✅` = completo y con tests (`tests/test_*_api.py`)
 | `training` ✅ | `/training` (CRUD, `me`, inscripción, participantes, asistencia) |
 | `notifications` ✅ | `GET /notifications` (bandeja propia, paginada, `?solo_no_leidas=`), `GET /notifications/unread-count`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `PUT /notifications/devices` (registrar token FCM), `DELETE /notifications/devices/{token}`; tarea `mentoring/jobs.py` (recordatorios) |
 | `documents` ✅ | `POST /documents` (multipart, `emprendimiento_id` y `hito_id` opcionales), listado (filtros `emprendimiento_id`, `hito_id`), `download`, `DELETE` |
+| `ecosystem` ✅ | `GET /ecosystem/public` (sin sesión: mentores, aliados, vitrina sectorial y calendario), `POST /ecosystem/fairs/{actividad_id}/register` (registro público a ferias con límite por IP), CRUD panel (`/ecosystem/mentors`, `/allies`, `/showcase`, `/activities`) y gestión/estadísticas de ferias (`/ecosystem/fairs/registrations`, `/fairs/stats`) |
 
 ### Convenciones que ya están fijadas en el código
 

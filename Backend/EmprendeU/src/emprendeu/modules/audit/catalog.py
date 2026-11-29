@@ -18,6 +18,7 @@ ACTION_LABELS: dict[str, str] = {
     "config.reto": "Actualizó el reto",
     "config.insignia": "Actualizó la insignia",
     "config.etapa": "Actualizó la etapa",
+    "config.ecosistema": "Actualizó el portal del ecosistema",
     "negocio.emprendimiento": "Actualizó el emprendimiento",
     "negocio.etapa_emprendimiento": "Cambió la etapa del emprendimiento",
     "negocio.documento": "Gestionó un documento",
@@ -37,6 +38,7 @@ ACTION_LABELS: dict[str, str] = {
     "negocio.necesidad": "Gestionó una necesidad del emprendimiento",
     "negocio.perfil_asesor": "Actualizó el perfil de un asesor",
     "negocio.disponibilidad": "Gestionó la disponibilidad de un mentor",
+    "negocio.feria": "Gestionó una inscripción de feria",
 }
 
 

@@ -85,7 +85,7 @@ class Settings(BaseSettings):
 
     # Carga de archivos (modulo documents).
     upload_dir: str = "uploads"
-    max_upload_mb: int = 10
+    max_upload_mb: int = 25
 
     @property
     def is_production(self) -> bool:

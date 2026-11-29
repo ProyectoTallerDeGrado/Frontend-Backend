@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  */
 
 const VARIANTS = {
-  accent: "bg-accent-bright font-bold text-on-accent shadow-glow-accent hover:-translate-y-0.5 focus-visible:ring-white/50",
-  primary: "bg-primary font-bold text-white hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:ring-primary/30",
+  accent: "bg-accent-bright font-bold text-on-accent shadow-glow-accent hover:brightness-95 focus-visible:ring-white/50",
+  primary: "bg-primary font-bold text-white hover:bg-primary-hover focus-visible:ring-primary/30",
   ghost: "font-semibold text-white hover:bg-white/10 focus-visible:ring-white/40",
 } as const;
 
@@ -29,7 +29,7 @@ export function LandingButton({ variant = "accent", size = "md", className, ...p
   return (
     <Link
       className={cn(
-        "inline-flex items-center gap-2 rounded-xl outline-none transition-[transform,background-color] duration-200 focus-visible:ring-4",
+        "inline-flex items-center gap-2 rounded-xl outline-none transition-[filter,background-color] duration-200 focus-visible:ring-4",
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -44,8 +44,8 @@ export function Container({ className, children }: { className?: string; childre
 }
 
 const HEADING_SIZES = {
-  lg: "text-[clamp(36px,5vw,64px)] leading-[1.02]",
-  md: "text-[clamp(30px,4vw,52px)] leading-[1.04]",
+  lg: "text-[clamp(32px,4vw,52px)] leading-[1.08]",
+  md: "text-[clamp(28px,3.4vw,42px)] leading-[1.1]",
 } as const;
 
 export function SectionHeading({
@@ -60,7 +60,7 @@ export function SectionHeading({
   children: ReactNode;
 }) {
   return (
-    <h2 id={id} className={cn("max-w-[16ch] font-heading font-bold tracking-[-.03em] text-balance", HEADING_SIZES[size], className)}>
+    <h2 id={id} className={cn("max-w-[20ch] font-heading font-semibold tracking-[-.02em] text-balance", HEADING_SIZES[size], className)}>
       {children}
     </h2>
   );
