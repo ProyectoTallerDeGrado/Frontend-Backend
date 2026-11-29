@@ -9,6 +9,7 @@ from emprendeu.modules.ai_assistant.router import router as ai_router
 from emprendeu.modules.alerts.router import router as alerts_router
 from emprendeu.modules.audit.router import router as audit_router
 from emprendeu.modules.documents.router import router as documents_router
+from emprendeu.modules.ecosystem.router import router as ecosystem_router
 from emprendeu.modules.entrepreneurs.router import admissions_router
 from emprendeu.modules.entrepreneurs.router import router as entrepreneurs_router
 from emprendeu.modules.gamification.router import router as gamification_router
@@ -34,3 +35,4 @@ api_router.include_router(indicators_router)
 api_router.include_router(training_router)
 api_router.include_router(documents_router)
 api_router.include_router(notifications_router)
+api_router.include_router(ecosystem_router)
