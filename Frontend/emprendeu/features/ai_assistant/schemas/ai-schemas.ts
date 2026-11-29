@@ -32,9 +32,9 @@ export const knowledgeGapsSchema = z.object({
   temas: z.array(knowledgeGapSchema),
 });
 
-/** Formatos que el backend sabe leer y tope de tamaño (`MAX_UPLOAD_MB`, 10 por defecto). */
+/** Formatos que el backend sabe leer y tope de tamaño (`MAX_UPLOAD_MB`, 25 por defecto). */
 export const KNOWLEDGE_EXTENSIONS = [".txt", ".md", ".pdf", ".docx"] as const;
-export const KNOWLEDGE_MAX_MB = 10;
+export const KNOWLEDGE_MAX_MB = 25;
 
 /** Validación en el borde antes de enviar el archivo al backend. */
 export function validateKnowledgeFile(file: { name: string; size: number } | null): string | null {

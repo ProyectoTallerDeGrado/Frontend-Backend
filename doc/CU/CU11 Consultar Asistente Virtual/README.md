@@ -18,7 +18,7 @@ Coach IA con RAG: responde con fragmentos de la base de conocimiento del CIE-U y
 - Sin fragmentos relevantes responde con el mensaje de **información insuficiente** (no inventa) y sugiere agendar mentoría; también deriva temas legales/financieros.
 - Si Ollama no responde: error `ai_unavailable` y **no se guarda nada** a medias.
 - Conversaciones y mensajes en `conversaciones_ia` / `mensajes_ia`; sentimiento anonimizado en `analisis_sentimiento` (RF07).
-- Base de conocimiento (CU31): `POST /ai/knowledge/upload` (txt, md, pdf, docx ≤ 10 MB) con estado de procesamiento; web `/knowledge`.
+- Base de conocimiento (CU31): `POST /ai/knowledge/upload` (txt, md, pdf, docx ≤ 25 MB) con estado de procesamiento; web `/knowledge`.
 - Móvil: pestaña «Coach» con historial, preguntas sugeridas, fuentes y «Nueva conversación»; plazo propio de 90 s.
 
 ## Dónde está implementado
