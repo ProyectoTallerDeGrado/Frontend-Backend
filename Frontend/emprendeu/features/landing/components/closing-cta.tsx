@@ -1,13 +1,18 @@
+import type { Ally } from "@/features/ecosystem";
+
 import { CTA } from "../content";
+import { AlliesOrbit } from "./allies-orbit";
 import { Container, LandingButton } from "./primitives";
 
 /**
  * Cierre: el mismo botón del hero, sin efectos. La órbita de fondo es CSS (giro muy lento) y se
  * detiene con «Pausar animaciones» (`.landing-ambient`) o con «reducir movimiento».
  */
-export function ClosingCta() {
+export function ClosingCta({ allies = [] }: { allies?: Ally[] }) {
+  const hasAllies = allies.length > 0;
   return (
     <section aria-labelledby="cierre-title" className="relative isolate overflow-hidden bg-navy-950 py-28 text-white sm:py-40">
+      {!hasAllies && (
       <svg
         aria-hidden="true"
         viewBox="0 0 600 600"
@@ -23,7 +28,9 @@ export function ClosingCta() {
         </g>
         <circle cx="300" cy="300" r="70" fill="var(--primary)" fillOpacity=".5" />
       </svg>
-      <Container>
+      )}
+      <Container className={hasAllies ? "grid items-center gap-14 lg:grid-cols-[1.1fr_1fr]" : undefined}>
+        <div>
         <h2 id="cierre-title" className="max-w-[14ch] font-heading text-[clamp(44px,7vw,96px)] leading-[0.98] font-bold tracking-[-.035em] text-balance">
           Tu idea ya tiene órbita. Falta que despegue.
         </h2>
@@ -34,6 +41,8 @@ export function ClosingCta() {
         <LandingButton href="/apply" size="lg" className="mt-10">
           {CTA.apply}
         </LandingButton>
+        </div>
+        {hasAllies && <AlliesOrbit allies={allies} />}
       </Container>
     </section>
   );

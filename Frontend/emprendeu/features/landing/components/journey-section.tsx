@@ -1,132 +1,121 @@
-"use client";
+import { FlaskConical, Footprints, GraduationCap, Lightbulb, Rocket, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
 
-import { createTimeline, onScroll, stagger, svg, utils } from "animejs";
-import { Flag, Lightbulb, Rocket, Wrench, type LucideIcon } from "lucide-react";
+import { CTA, JOURNEY, PHASES, type PhaseIcon } from "../content";
+import { JourneyTrack } from "./journey-track";
+import { Container, LandingButton } from "./primitives";
 
-import { STAGES } from "../content";
-import { part, useAnimeScope } from "../hooks/use-anime-scope";
-import { Container, SectionHeading, SectionLead } from "./primitives";
-
-/** Puntos de cada etapa en el viewBox 1200 × 340 (coinciden con el centro de cada columna). */
-const POINTS = [
-  [150, 250],
-  [450, 100],
-  [750, 250],
-  [1050, 100],
-] as const;
-const STAGE_ICONS: LucideIcon[] = [Lightbulb, Wrench, Rocket, Flag];
-const PATH = "M150 250 C300 250 300 100 450 100 C600 100 600 250 750 250 C900 250 900 100 1050 100";
+const ICONS: Record<PhaseIcon, LucideIcon> = {
+  idea: Lightbulb,
+  validate: FlaskConical,
+  build: Wrench,
+  grow: TrendingUp,
+  scale: Rocket,
+  graduate: GraduationCap,
+};
 
 /**
- * «El camino»: las cuatro etapas del programa (sí es una secuencia, por eso van numeradas). En
- * escritorio la ruta se dibuja al ritmo del scroll y un punto la recorre; en móvil, una línea
- * vertical crece y los nodos se encienden. El texto nunca baja de una opacidad legible.
+ * Las tarjetas se separan del canal central (por donde corre la línea) media tarjeta más 3 rem; `--card-h` lo
+ * fija `JourneyTrack`. Van como clases completas para que Tailwind las genere.
+ */
+const UP = "lg:motion-safe:-translate-y-[calc(var(--card-h)/2+3rem)]";
+const DOWN = "lg:motion-safe:translate-y-[calc(var(--card-h)/2+3rem)]";
+
+/**
+ * «El camino»: las seis fases del emprendimiento como una tira horizontal que avanza con el scroll
+ * (escritorio con movimiento). Las tarjetas alternan arriba y abajo de una línea que serpentea entre ellas y
+ * se ilumina al avanzar (`JourneyTrack`); cada tarjeta se enciende cuando la luz la alcanza. En celular y con
+ * «reducir movimiento» es una lista vertical con todas encendidas. Los textos son HTML real en ambos modos.
  */
 export function JourneySection() {
-  const ref = useAnimeScope<HTMLElement>((_reduced, root) => {
-    const track = root.querySelector<HTMLElement>(".journey-track");
-    const list = root.querySelector<HTMLElement>(".journey-list");
-    if (!track || !list) return;
-
-    const [path] = svg.createDrawable(part("journey-path"));
-    utils.set(path, { draw: "0 0" });
-    utils.set(part("journey-node"), { scale: 0.3, opacity: 0.35 });
-    utils.set(part("journey-stage"), { opacity: 0.6, y: 10 });
-    utils.set(part("line-fill"), { scaleY: 0 });
-    utils.set([part("trail"), part("comet")], { x: 150, y: 250 });
-    utils.set(part("dot-m"), { scale: 0.3, opacity: 0.35 });
-
-    // Escritorio: ruta + cometa sincronizados con el scroll.
-    const tl = createTimeline({
-      defaults: { ease: "linear" },
-      autoplay: onScroll({ target: track, enter: "end start", leave: "center end", sync: 0.35 }),
-    });
-    tl.add(path, { draw: "0 1", duration: 1000 }, 0).add(part("comet"), { ...svg.createMotionPath(part("journey-path")), duration: 1000 }, 0);
-    // Estela: cuatro chispas que siguen al cometa con un poco de retraso.
-    root.querySelectorAll(part("trail")).forEach((spark, i) => {
-      tl.add(spark, { ...svg.createMotionPath(part("journey-path")), duration: 1000 }, (i + 1) * 22);
-    });
-    POINTS.forEach((_, i) => {
-      const at = Math.min(980, i * 330);
-      tl.add(part(`journey-node-${i}`), { scale: 1, opacity: 1, duration: 60, ease: "outBack(3)" }, at).add(
-        part(`journey-stage-${i}`),
-        { opacity: 1, y: 0, duration: 80, ease: "out(2)" },
-        at,
-      );
-    });
-
-    // Móvil: la línea crece y cada etapa se enciende.
-    createTimeline({
-      defaults: { ease: "linear" },
-      autoplay: onScroll({ target: list, enter: "end start", leave: "center end", sync: 0.35 }),
-    })
-      .add(part("line-fill"), { scaleY: 1, duration: 1000 }, 0)
-      .add(part("dot-m"), { scale: 1, opacity: 1, duration: 120, delay: stagger(280), ease: "outBack(3)" }, 0);
-  });
-
   return (
-    <section ref={ref} data-anim="pending" id="camino" aria-labelledby="camino-title" className="scroll-mt-20 bg-background py-24 sm:py-32">
-      <Container>
-        <SectionHeading id="camino-title">Un camino en cuatro etapas.</SectionHeading>
-        <SectionLead>
-          No avanzas solo ni a ciegas: cada etapa tiene retos claros, y la coordinación te pasa a la siguiente cuando
-          tu emprendimiento está listo.
-        </SectionLead>
-
-        {/* Escritorio */}
-        <div className="journey-track mt-16 hidden md:block">
-          <svg aria-hidden="true" viewBox="0 0 1200 340" className="w-full overflow-visible">
-            <path d={PATH} fill="none" stroke="var(--border-strong)" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
-            <path data-part="journey-path" d={PATH} fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" />
-            {POINTS.map(([x, y], i) => (
-              <g key={i} data-part={`journey-node journey-node-${i}`} style={{ transformOrigin: `${x}px ${y}px` }}>
-                <circle cx={x} cy={y} r="30" fill="var(--card)" stroke="var(--primary)" strokeWidth="4" />
-                <text x={x} y={y} dy="0.35em" textAnchor="middle" className="fill-navy-950 font-heading text-[22px] font-bold">
-                  {i + 1}
-                </text>
-              </g>
-            ))}
-            {[0.5, 0.36, 0.24, 0.14].map((o, i) => (
-              <circle key={i} data-part="trail" r={7 - i * 1.3} fill="var(--accent-bright)" opacity={o} />
-            ))}
-            <g data-part="comet">
-              <circle r="22" fill="var(--accent-bright)" opacity=".18" />
-              <circle r="9" fill="var(--accent-bright)" />
-            </g>
-          </svg>
-          <ol className="mt-4 grid grid-cols-4 gap-8">
-            {STAGES.map((s, i) => {
-              const Icon = STAGE_ICONS[i];
-              return (
-                <li key={s.name} data-part={`journey-stage journey-stage-${i}`}>
-                  <Icon aria-hidden="true" className="mb-4 size-7 text-primary" />
-                  <h3 className="font-heading text-2xl font-bold tracking-[-.02em]">{s.name}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{s.text}</p>
-                </li>
-              );
-            })}
-          </ol>
+    <section id="camino" aria-labelledby="camino-title" className="scroll-mt-0 bg-navy-950 text-white">
+      <JourneyTrack label="Fases del emprendimiento">
+        <div
+          role="listitem"
+          data-intro
+          className="relative z-10 py-20 lg:motion-safe:mr-[6vw] lg:motion-safe:w-[min(48rem,76vw)] lg:motion-safe:shrink-0 lg:motion-safe:py-0"
+        >
+          <Container className="lg:motion-safe:px-0">
+            <span className="text-sm font-semibold tracking-[.14em] text-sky uppercase">{JOURNEY.label}</span>
+            <h2 id="camino-title" className="mt-4 font-heading text-[clamp(36px,6vw,84px)] leading-[0.98] font-bold tracking-[-.035em]">
+              {JOURNEY.titleLines.map((line, i) => (
+                <span key={line} className={i === JOURNEY.titleLines.length - 1 ? "block text-accent-bright" : "block"}>
+                  {line}
+                </span>
+              ))}
+            </h2>
+            <p className="mt-7 max-w-[46ch] text-lg leading-relaxed text-on-navy-muted">{JOURNEY.text}</p>
+            <span
+              aria-hidden="true"
+              className="mt-8 hidden text-sm font-semibold tracking-[.14em] text-on-navy-faint lg:motion-safe:inline-flex lg:motion-safe:items-center lg:motion-safe:gap-2"
+            >
+              <Footprints className="size-4" />
+              {JOURNEY.hint}
+            </span>
+          </Container>
         </div>
 
-        {/* Móvil */}
-        <ol className="journey-list relative mt-12 flex flex-col gap-10 pl-14 md:hidden">
-          <span aria-hidden="true" className="absolute top-2 bottom-2 left-[19px] w-1 rounded-full bg-border" />
-          <span aria-hidden="true" data-part="line-fill" className="absolute top-2 bottom-2 left-[19px] w-1 origin-top rounded-full bg-primary" />
-          {STAGES.map((s, i) => (
-            <li key={s.name} className="relative">
+        {PHASES.map((phase, index) => {
+          const Icon = ICONS[phase.icon];
+          const up = index % 2 === 0;
+          return (
+            <div
+              key={phase.name}
+              role="listitem"
+              data-phase
+              data-lit="false"
+              className={`group/phase relative z-10 ml-2 border-l-2 border-white/15 py-5 pl-7 transition-colors duration-700 data-[lit=true]:border-accent-bright/70 lg:motion-safe:ml-0 lg:motion-safe:w-[min(32rem,64vw)] lg:motion-safe:shrink-0 lg:motion-safe:border-0 lg:motion-safe:p-0 ${
+                up ? UP : DOWN
+              }`}
+            >
               <span
                 aria-hidden="true"
-                data-part="dot-m"
-                className="absolute top-0 -left-14 flex size-10 items-center justify-center rounded-full border-4 border-primary bg-card font-heading font-bold"
-              >
-                {i + 1}
-              </span>
-              <h3 className="font-heading text-xl font-bold">{s.name}</h3>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{s.text}</p>
-            </li>
-          ))}
-        </ol>
-      </Container>
+                className="absolute top-9 -left-[7px] size-3 rounded-full bg-white/30 transition-colors duration-500 group-data-[lit=true]/phase:bg-accent-bright lg:motion-safe:hidden"
+              />
+              <article className="relative flex h-full flex-col justify-end overflow-hidden rounded-3xl border border-white/15 bg-linear-to-br from-white/10 to-white/[.03] p-6 backdrop-blur-md transition-[transform,border-color,box-shadow,background-color] duration-700 ease-enter group-data-[lit=true]/phase:border-accent-bright/60 group-data-[lit=true]/phase:from-primary/30 group-data-[lit=true]/phase:shadow-glow-accent lg:motion-safe:h-[var(--card-h)] lg:motion-safe:group-data-[lit=true]/phase:-translate-y-3 lg:motion-safe:group-data-[lit=true]/phase:scale-[1.03] sm:p-7">
+                <span aria-hidden="true" className="absolute inset-x-6 top-0 h-px bg-linear-to-r from-transparent via-white/50 to-transparent" />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-5 font-heading text-[5.5rem] leading-none font-black tracking-[-.06em] text-white/[.08] transition-colors duration-700 select-none group-data-[lit=true]/phase:text-accent-bright/15"
+                >
+                  {phase.numeral}
+                </span>
+                <span className="relative flex size-12 items-center justify-center rounded-2xl bg-primary/40 text-sky ring-1 ring-white/15 transition-[background-color,color,box-shadow] duration-700 group-data-[lit=true]/phase:bg-accent-bright/20 group-data-[lit=true]/phase:text-accent-bright group-data-[lit=true]/phase:shadow-[0_0_30px_4px_color-mix(in_oklab,var(--accent-bright)_55%,transparent)]">
+                  <Icon aria-hidden="true" className="size-6" />
+                </span>
+                <p className="mt-4 text-xs font-semibold tracking-[.14em] text-accent-bright uppercase">Fase {phase.numeral}</p>
+                <h3 className="mt-1 font-heading text-[clamp(22px,2.4vw,28px)] leading-tight font-semibold tracking-[-.02em]">{phase.name}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-on-navy-muted">{phase.text}</p>
+                <span aria-hidden="true" className="mt-4 flex gap-1.5">
+                  {PHASES.map((p, i) => (
+                    <span key={p.name} className={`h-1 flex-1 rounded-full ${i <= index ? "bg-accent-bright" : "bg-white/15"}`} />
+                  ))}
+                </span>
+              </article>
+            </div>
+          );
+        })}
+
+        <div
+          role="listitem"
+          data-outro
+          className="relative z-10 py-20 lg:motion-safe:ml-[6vw] lg:motion-safe:w-[min(40rem,70vw)] lg:motion-safe:shrink-0 lg:motion-safe:py-0"
+        >
+          <Container className="lg:motion-safe:px-0">
+            <h2 className="font-heading text-[clamp(32px,5vw,64px)] leading-[1] font-bold tracking-[-.03em]">
+              {JOURNEY.outroLines.map((line, i) => (
+                <span key={line} className={i === JOURNEY.outroLines.length - 1 ? "block text-accent-bright" : "block"}>
+                  {line}
+                </span>
+              ))}
+            </h2>
+            <p className="mt-6 max-w-[42ch] text-lg leading-relaxed text-on-navy-muted">{JOURNEY.outroText}</p>
+            <LandingButton href="/apply" size="lg" className="mt-9">
+              {CTA.apply}
+            </LandingButton>
+          </Container>
+        </div>
+      </JourneyTrack>
     </section>
   );
 }

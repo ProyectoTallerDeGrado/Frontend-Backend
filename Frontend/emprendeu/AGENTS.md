@@ -139,6 +139,12 @@ consumidos desde componentes cliente.
     la sección; el hero y la escena fijada pasan `lazy: false`). Las piezas se seleccionan con
     `data-part` y el helper `part()`, nunca por clases de Tailwind. El CSS solo oculta `[data-reveal]`
     mientras la sección vale `data-anim="pending"`.
+  - **Calma visual (2026-11-28)**: hero, «Camino», «Cómo postular» ya no usan anime.js
+    (marcado estático y CSS); la paleta de la landing se define en `.landing` (`globals.css`). Ver `design.md`.
+  - **El camino** (`#camino`, `journey-section.tsx` + `journey-track.tsx`): seis fases (Ideación/Prototipado, Preincubación,
+    Incubación, Crecimiento/Consolidación, Escalabilidad, Graduación; `PHASES` en `content.ts`) como tira horizontal que
+    avanza con el scroll vertical (escenario `sticky`, solo `lg` y sin «reducir movimiento»; si no, láminas apiladas).
+    Tarjetas de cristal que alternan arriba y abajo de una línea que serpentea (SVG medido en `journey-track.tsx`) y se ilumina hasta el punto de lectura; cada fase y su nodo se encienden al llegar la luz (`data-lit`). Es solo de la landing: el programa (backend, app, panel) sigue con cuatro etapas.
   - El **h1 del hero entra con CSS** (`.landing-rise`/`.landing-pop` en `globals.css`), no con JS.
   - **«Pausar animaciones»**: `stores/motion-store.ts` (zustand) + `components/motion-toggle.tsx`. Los bucles
     de anime.js se registran con `ambient([...])`; los temporizadores consultan `motionPaused()`; los
@@ -151,6 +157,18 @@ consumidos desde componentes cliente.
     estructurados `FAQPage` desde el mismo `FAQ` de `content.ts`.
   - **Menú móvil** (`components/mobile-menu.tsx`, cliente): bajo `lg` reemplaza los enlaces de la
     cabecera; se cierra al elegir o con Escape. «Pausar animaciones» muestra solo el icono bajo `sm`.
+  - **Mascota 3D** (three.js cargado solo en el cliente): la sección `#mascota` de la landing (`mascot-review.tsx`)
+    usa `mascot-refined-scene.ts` en pose fija (`bienvenida`, para comparar con la referencia) y enlaza a **`/mascota`**
+    (`MascotStudio`, ruta pública en `proxy.ts`), que monta la misma escena con `{ animated: true, controls: true }`:
+    cámara orbital (`OrbitControls`) y `setEstado(estado)` con cinco poses procedurales (sin clips) basadas en las
+    imágenes de referencia: `bienvenida`, `celebrando` (salto con pie levantado y boca abierta), `descansando`
+    (sentado, párpados caídos y tres puntos de luz), `esperando` (manos juntas, cejas preocupadas) y `pensando`
+    (puño en el mentón). Los brazos son articulados: `poseArm` resuelve un IK de dos huesos (hombro, codo, muñeca),
+    regenera el tubo y orienta la mano; `pushOut` empuja muñeca, codo y muestras del tubo fuera del vidrio y la rosca,
+    así que un brazo nunca atraviesa la cabeza. Las piernas se estiran de la cadera al tobillo (sentarse, levantar un
+    pie). Las poses (`POSES`) se interpolan con amortiguación y cada una añade su bucle (respiración, parpadeo,
+    saltos, ondas de los brazos). Respeta «Pausar animaciones» y el movimiento reducido (la pose se alcanza, pero sin
+    oscilar). `mascot.tsx` y `mascot-scene.ts` son la versión procedural anterior, sin uso.
   - La portada **no depende del backend**: si `getSession()` falla, se muestra como sin sesión.
   `proxy.ts` deja públicas la ruta exacta `/` y sus metadatos (`/opengraph-image`, `/icon.png`,
   `/robots.txt`, `/sitemap.xml`).
@@ -253,7 +271,7 @@ proxy.ts                   ✅ # (Next 16) antiguo middleware: protege rutas pri
 
 ### Features previstas (mapa inicial — ajústalo con el usuario antes de implementar)
 
-`auth` ✅, `users` ✅, `audit` ✅, `alerts` ✅, `gamification` ✅, `ventures` ✅, `indicators` ✅, `mentoring` ✅, `entrepreneurs` ✅, `ai_assistant` ✅ (todas conectadas al backend); `training` ✅ (`/training`, `/training/[id]`), `landing` ✅ (`/`, página pública; no es un módulo del backend), `documents` ✅ (`/ventures/[id]/documents`, con descarga por `route.ts`) — los
+`auth` ✅, `users` ✅, `audit` ✅, `alerts` ✅, `gamification` ✅, `ventures` ✅, `indicators` ✅, `mentoring` ✅, `entrepreneurs` ✅, `ai_assistant` ✅ (todas conectadas al backend); `training` ✅ (`/training`, `/training/[id]`), `landing` ✅ (`/`, página pública con aliados, directorio de mentores, calendario público y registro rápido a ferias), `ecosystem` ✅ (`/ecosystem`, gestión del portal público y estadísticas de ferias), `documents` ✅ (`/ventures/[id]/documents`, con descarga por `route.ts`) — los
 mismos nombres que los módulos del backend (regla global §4.6). Registra aquí cada feature nueva.
 
 ## 4. Reglas de la web

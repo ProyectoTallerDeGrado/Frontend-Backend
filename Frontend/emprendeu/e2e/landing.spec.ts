@@ -24,8 +24,8 @@ test.describe("landing pública", () => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
     await page.goto("/");
-    // La escena fijada no se monta: queda la lista legible de problema → respuesta.
-    await expect(page.getByText("Un asesor asignado que te acompaña").first()).toBeVisible();
+    // La tira de fases no se fija: quedan las seis láminas apiladas y legibles.
+    await expect(page.getByRole("heading", { name: "Escalabilidad" })).toBeVisible();
     await expect(page.getByRole("button", { name: /animaciones/ })).toBeHidden();
     await context.close();
   });
@@ -46,5 +46,34 @@ test.describe("landing pública", () => {
     for (const path of ["/robots.txt", "/sitemap.xml", "/opengraph-image", "/icon.png"]) {
       expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
     }
+  });
+
+  test("muestra aliados, mentores, calendario y abre registro a ferias", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /Con el respaldo de entidades/i })).toBeVisible();
+
+    // Directorio de mentores y jurados
+    await page.getByRole("button", { name: /Jurados/i }).click();
+    await expect(page.getByRole("heading", { name: /docentes y jurados especialistas/i })).toBeVisible();
+
+    // Calendario público: solo título y calendario; al abrir un día con actividades el detalle ocupa su lugar
+    await expect(page.getByRole("heading", { name: /Agenda pública y ferias/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Próximas actividades/i })).toHaveCount(0);
+    const nextActivity = page.getByRole("button", { name: /Ir a la próxima actividad/i });
+    if (await nextActivity.isVisible()) {
+      await nextActivity.click();
+    } else {
+      await page.getByRole("button", { name: /\d+ actividad/i }).first().click();
+    }
+    await expect(page.getByRole("table")).toHaveCount(0);
+    const fairBtn = page.getByRole("button", { name: /Postular a feria/i }).first();
+    await fairBtn.scrollIntoViewIfNeeded();
+    await fairBtn.click();
+    await expect(page.getByRole("heading", { name: /Registro a feria/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Volver al calendario
+    await page.getByRole("button", { name: /Volver al calendario/i }).click();
+    await expect(page.getByRole("table")).toBeVisible();
   });
 });

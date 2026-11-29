@@ -40,6 +40,21 @@ El panel creció a 19 secciones; esta revisión lo ordena sin cambiar la marca.
   `on-navy-dim`, `primary-hover`, `on-accent`, `info-foreground`. No queda hex en crudo en el código.
 - El login dice «Panel del personal del CIE-U» (ya no es solo para el administrador).
 
+### Landing pública — calma visual (2026-11-28) — prevalece sobre lo que contradiga abajo
+
+- **Paleta** (solo en `.landing`, el panel no cambia): navy único `#0a1a44`, azul claro `--sky` para detalles
+  sobre navy y el **rojo de marca** `#ff5468` (`--accent-bright`, texto `--on-accent`) como único acento cálido,
+  solo en botón principal y detalles. Se fueron las notas amarillas.
+- **Movimiento mínimo**: solo la entrada CSS del hero (`.landing-rise`) y la órbita girando muy lento con CSS
+  (se pausa). Sin palabra rotatoria, sin escena fijada de 220vh, sin cometa, sin marquesina de aliados ni
+  rebotes. «El camino» es una tira horizontal de seis fases ligada al scroll; «Cómo postular» es marcado estático.
+  El teléfono de «La app» conserva su recorrido (lo dispara el scroll).
+- **Tipografía**: Sora semibold, títulos de sección 28–52 px, sin resaltar una palabra con bloque de color.
+- **Ritmo de fondos**: navy (hero, camino, cierre) · blanco/claro alternados · azul hielo en «Cómo postular».
+- **Aliados** (`#aliados`, `allies-floating.tsx`): logos circulares que flotan con suavidad (`components/ui/floating-elements.tsx`:
+  deriva aleatoria con `requestAnimationFrame`; se detiene con «reducir movimiento» y con «Pausar animaciones»).
+- La sección de la mascota (`#mascota`) no se toca.
+
 ### Landing pública (`/`) — revisada el 2026-11-15
 
 Para estudiantes que emprenden; el Resumen del panel pasó a `/panel`. Concepto **«Tu idea, en órbita»**:
@@ -63,17 +78,17 @@ Orden de la página:
    (anillos que se dibujan, núcleo «Tu idea», satélites con lo que da el CIE-U) gira muy lento. Botones
    «Postula tu emprendimiento» (`accent`) y «Ver cómo funciona» (`ghost`). Debajo, para el estudiante que ya
    está dentro: «¿Ya estás en el programa? Entra desde la app» (enlace si `APP_DOWNLOAD_URL` existe).
-2. **El problema y el giro** (escena fijada de 220vh, solo escritorio con movimiento): caen las notas, la
-   idea se apaga, el fondo pasa a azul y cada nota se voltea con la respuesta. En móvil, lista de pares.
-3. **El camino**: las cuatro etapas (numeradas porque son una secuencia). Ruta SVG con cometa al ritmo del
-   scroll; el texto nunca baja de 0,6 de opacidad.
-4. **La app**: teléfono fijo con 4 pantallas (Inicio, Camino, Mentorías, Coach IA).
-5. **Y detrás de la app, personas** (`blue-50`): lo que hacen asesores y coordinación.
-6. **Lo esencial** (`#esencial`): lista de definiciones con filete superior (no tarjetas). Solo datos
+2. **El camino** (navy): seis fases (I–VI) como tira horizontal fijada que avanza con el scroll, con lámina de
+   apertura, una por fase (numeral romano, icono, nombre y una línea) y cierre con el botón. Las tarjetas son de cristal y alternan arriba/abajo de una línea
+   serpenteante que se ilumina en coral al avanzar; cada fase se enciende al llegar la luz. Barra de progreso
+   abajo. En celular y con «reducir movimiento», láminas apiladas.
+3. **La app**: teléfono fijo con 4 pantallas (Inicio, Camino, Mentorías, Coach IA).
+4. **Y detrás de la app, personas** (`blue-50`): lo que hacen asesores y coordinación.
+5. **Lo esencial** (`#esencial`): lista de definiciones con filete superior (no tarjetas). Solo datos
    confirmados; fechas de convocatoria y contacto se agregan cuando el CIE-U los dé.
-7. **Cómo postular**: tres pasos unidos por una línea.
-8. **Preguntas** (`#preguntas`): `<details name="faq">` nativo, una abierta a la vez.
-9. **Cierre** navy con órbita en CSS y el mismo botón. **Pie** con las anclas, «Postular» y «Personal CIE-U».
+6. **Cómo postular**: tres pasos unidos por una línea.
+7. **Preguntas** (`#preguntas`): `<details name="faq">` nativo, una abierta a la vez.
+8. **Cierre** navy con órbita en CSS y el mismo botón. **Pie** con las anclas, «Postular» y «Personal CIE-U».
 
 **Cabecera**: transparente sobre el hero y navy al bajar, con barra de progreso de lectura; ambas son
 animaciones CSS ligadas al scroll (`animation-timeline: scroll()`). Sin soporte o con «reducir
