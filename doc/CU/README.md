@@ -4,7 +4,7 @@ Cada carpeta documenta un caso de uso **ya iniciado**: qué se hizo, dónde est�
 por qué se hizo así, cómo se verificó y qué falta. Los casos que aún no se empezaron no
 tienen carpeta.
 
-Estado revisado el **2026-11-15** contra el código de `main`. Ese día se ejecutaron las suites:
+Estado general revisado el **2026-11-15** contra el código de `main`. CU30 se actualizó el **2026-11-28** con la descarga móvil implementada. Para el seguimiento por funcionalidad y los resultados de la revisión, consulta el [índice ODD](../../odd/tasks/INDEX.md). El 15/11 se ejecutaron las suites:
 
 - Backend: `uv run pytest -q` → **116 passed** (PostgreSQL con pgvector).
 - Móvil: `flutter test` → **193 passed, 4 skipped** (las pruebas de integración opt-in).
@@ -46,10 +46,10 @@ Estado revisado el **2026-11-15** contra el código de `main`. Ese día se ejecu
 | [CU27](<CU27 Gestionar Capacitaciones/README.md>) | Gestionar Capacitaciones | Media (propuesta) | Web | ✅ Completado |
 | [CU28](<CU28 Registrar Participantes y Asistencia/README.md>) | Registrar Participantes y Asistencia | Media (propuesta) | Web | ✅ Completado |
 | [CU29](<CU29 Consultar Capacitaciones/README.md>) | Consultar Capacitaciones | Media (propuesta) | App | ✅ Completado |
-| [CU30](<CU30 Gestionar Documentos/README.md>) | Gestionar Documentos | Media (propuesta) | Web y app | 🟡 Parcial (app sin descarga) |
+| [CU30](<CU30 Gestionar Documentos/README.md>) | Gestionar Documentos | Media (propuesta) | Web y app | ✅ Implementado, con aceptación en dispositivo pendiente |
 | [CU31](<CU31 Gestionar Base de Conocimiento/README.md>) | Gestionar Base de Conocimiento | Media (propuesta) | Web | ✅ Completado |
 
-**Resumen:** 30 completados y 1 parcial (CU30: falta descargar desde la app). Los 31 casos del plan tienen carpeta.
+**Resumen:** 31 casos del plan con implementación y documentación. El resultado histórico de las suites corresponde al 15/11 y la aceptación en dispositivo de CU30 sigue pendiente.
 
 Fuente del alcance y las fases: `doc/Plan de finalización EmprendeU para el agente.pdf` y
 `Backend/EmprendeU/ROADMAP.md`.
