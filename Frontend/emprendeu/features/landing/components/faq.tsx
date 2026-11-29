@@ -28,7 +28,7 @@ export function Faq() {
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-primary/30 [&::-webkit-details-marker]:hidden">
                 <h3 className="font-heading text-[clamp(18px,1.8vw,22px)] font-semibold">{f.q}</h3>
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
-                  <Plus aria-hidden="true" className="size-5 transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] group-open:rotate-[135deg]" />
+                  <Plus aria-hidden="true" className="size-5 transition-transform duration-300 ease-out group-open:rotate-[135deg]" />
                 </span>
               </summary>
               <p className="max-w-[60ch] pb-6 text-[17px] leading-relaxed text-muted-foreground">{f.a}</p>

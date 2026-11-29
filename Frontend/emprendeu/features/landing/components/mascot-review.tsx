@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { MASCOT } from "../content";
 import type { MascotHandle } from "./mascot-refined-scene";
+import { LandingButton } from "./primitives";
 
 /** Comparación estática: encuadre idéntico y referencia superpuesta al 50 %. */
 export function MascotReview() {
@@ -35,6 +36,7 @@ export function MascotReview() {
           {compare ? "Solo modelo" : "Comparar lado a lado"}
         </button>
         <span className="text-sm text-white/60">Pose fija · animaciones pausadas · FOV 23°</span>
+        <LandingButton href="/mascota" variant="accent" size="sm">{MASCOT.studioLink}</LandingButton>
       </div>
       <div className="mx-auto flex max-w-5xl flex-wrap items-start justify-center gap-4">
         {compare && <figure className="min-w-0 flex-1 basis-72"><figcaption className="mb-2 text-center text-sm text-white/60">Referencia</figcaption>

@@ -1,14 +1,12 @@
-import { createSeededRandom } from "animejs";
-
 import { cn } from "@/lib/utils";
 
 import { ORBIT_LABELS } from "../content";
 
-/** Radio de cada anillo en unidades del viewBox (600 × 600, centro en 300). */
+/** Radio de cada anillo en unidades del viewBox (600 × 600, centro en 300) y su vuelta completa en segundos. */
 const RINGS = [
-  { r: 120, period: 60000, dashed: false },
-  { r: 195, period: 90000, dashed: true },
-  { r: 270, period: 130000, dashed: false },
+  { r: 120, period: 60, dashed: false },
+  { r: 195, period: 90, dashed: true },
+  { r: 270, period: 130, dashed: false },
 ] as const;
 
 /** Satélites: etiqueta, anillo y ángulo inicial (grados, 0 = arriba). */
@@ -21,35 +19,24 @@ const SATELLITES: { label: (typeof ORBIT_LABELS)[number]; ring: 0 | 1 | 2; angle
   { label: "Capacitaciones", ring: 2, angle: 28, tone: "bg-navy-900 text-white ring-1 ring-white/30" },
 ];
 
-/** Estrellas con posición fija (semilla): iguales en servidor y cliente. */
-const STARS = (() => {
-  const rnd = createSeededRandom(7);
-  return Array.from({ length: 36 }, () => ({ x: rnd(0, 600), y: rnd(0, 600), r: rnd(6, 18) / 10 }));
-})();
-
 /**
  * Sistema orbital del hero: el núcleo «Tu idea», tres anillos y satélites con lo que da el CIE-U.
- * Solo marcado: las animaciones están en `hero.tsx` (los anillos giran despacio y se pueden pausar).
+ * Solo CSS: cada brazo gira a la velocidad de su anillo (el ángulo inicial es un retraso negativo) y la
+ * etiqueta contrarrota para quedar derecha. Los bucles llevan `.landing-ambient` (se pausan).
  */
 export function OrbitSystem() {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[580px] select-none" data-reveal>
+    <div className="relative mx-auto aspect-square w-full max-w-[560px] select-none">
       <svg aria-hidden="true" viewBox="0 0 600 600" className="absolute inset-0 size-full overflow-visible">
-        <g>
-          {STARS.map((s, i) => (
-            <circle key={i} data-part="star" cx={s.x.toFixed(1)} cy={s.y.toFixed(1)} r={s.r} fill="white" opacity=".4" />
-          ))}
-        </g>
         {RINGS.map((ring) => (
           <circle
             key={ring.r}
-            data-part="orbit-ring"
             cx="300"
             cy="300"
             r={ring.r}
             fill="none"
             stroke="currentColor"
-            strokeOpacity={ring.dashed ? 0.35 : 0.2}
+            strokeOpacity={ring.dashed ? 0.35 : 0.22}
             strokeWidth="1.5"
             strokeDasharray={ring.dashed ? "4 9" : undefined}
           />
@@ -57,39 +44,31 @@ export function OrbitSystem() {
       </svg>
 
       {/* Núcleo: la idea. */}
-      <div aria-hidden="true" className="absolute top-1/2 left-1/2 size-[30%] -translate-x-1/2 -translate-y-1/2">
-        <span data-part="orbit-halo" className="absolute inset-0 rounded-full bg-primary/40" />
-        <span
-          data-part="orbit-core"
-          className="relative flex size-full items-center justify-center rounded-full bg-primary text-center text-white shadow-glow-primary"
-        >
-          <span className="font-heading text-[clamp(15px,2.4vw,22px)] leading-tight font-bold">Tu idea</span>
-        </span>
+      <div aria-hidden="true" className="absolute top-1/2 left-1/2 flex size-[30%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-center text-white shadow-glow-primary">
+        <span className="font-heading text-[clamp(15px,2.4vw,22px)] leading-tight font-semibold">Tu idea</span>
       </div>
 
-      {/* Satélites (encima del núcleo): el brazo gira y la etiqueta contrarrota para quedar derecha. */}
       <div aria-hidden="true" className="absolute inset-0">
         {SATELLITES.map((s) => {
-          const r = RINGS[s.ring].r;
+          const ring = RINGS[s.ring];
+          const offset = `${-(((s.angle % 360) + 360) % 360 / 360) * ring.period}s`;
           return (
             <div
               key={s.label}
-              data-part="orbit-arm"
-              className="pointer-events-none absolute inset-0"
-              data-angle={s.angle}
-              data-period={RINGS[s.ring].period}
-              style={{ transform: `rotate(${s.angle}deg)` }}
+              className="landing-ambient pointer-events-none absolute inset-0 animate-[orbit-spin_var(--p)_linear_infinite]"
+              style={{ "--p": `${ring.period}s`, animationDelay: offset } as React.CSSProperties}
             >
-              <div className="absolute left-1/2" style={{ top: `${50 - (r / 600) * 100}%` }}>
-                <span
-                  data-part="orbit-label sat"
-                  className={cn(
-                    "inline-flex -translate-x-1/2 -translate-y-1/2 items-center rounded-full px-3.5 py-2 text-[13px] font-bold whitespace-nowrap shadow-float sm:text-sm",
-                    s.tone,
-                  )}
-                  style={{ transform: `rotate(${-s.angle}deg)` }}
-                >
-                  {s.label}
+              <div className="absolute left-1/2" style={{ top: `${50 - (ring.r / 600) * 100}%` }}>
+                <span className="absolute -translate-x-1/2 -translate-y-1/2">
+                  <span
+                    className={cn(
+                      "landing-ambient inline-flex animate-[orbit-spin-reverse_var(--p)_linear_infinite] items-center rounded-full px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap sm:text-sm",
+                      s.tone,
+                    )}
+                    style={{ animationDelay: offset }}
+                  >
+                    {s.label}
+                  </span>
                 </span>
               </div>
             </div>
