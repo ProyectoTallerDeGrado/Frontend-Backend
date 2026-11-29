@@ -31,7 +31,7 @@ class DocumentsRemoteDataSource {
     await _dio.download(
       '/documents/$documentId/download',
       savePath,
-      // Un archivo de hasta 10 MB por datos móviles puede tardar más que una consulta.
+      // Un archivo de hasta 25 MB por datos móviles puede tardar más que una consulta.
       options: Options(receiveTimeout: const Duration(minutes: 2)),
     );
   }
