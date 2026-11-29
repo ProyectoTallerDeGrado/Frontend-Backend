@@ -297,6 +297,33 @@ TOPICS: tuple[HelpTopic, ...] = (
         frozenset({"administrador", "coordinador"}),
     ),
     HelpTopic(
+        "ecosistema",
+        "Portal del ecosistema",
+        "/ecosystem",
+        "Gestiona lo que se publica en la portada del CIE-U: directorio de mentores y "
+        "jurados, aliados institucionales, vitrina sectorial, calendario de actividades y "
+        "registro a ferias con estadísticas por sector.",
+        (
+            "Usa las pestañas Ferias, Agenda, Mentores, Aliados y Vitrina para mantener "
+            "actualizado el portal público.",
+            "En Ferias revisa las inscripciones recibidas, confirma o cancela cupos y "
+            "consulta el desglose por feria y sector.",
+        ),
+        (
+            "ecosistema",
+            "feria",
+            "distrito emprende",
+            "aliado",
+            "mentor publico",
+            "jurado",
+            "calendario",
+            "convocatoria",
+            "vitrina",
+            "sector",
+        ),
+        frozenset({"administrador", "coordinador"}),
+    ),
+    HelpTopic(
         "conocimiento",
         "Base de conocimiento",
         "/knowledge",

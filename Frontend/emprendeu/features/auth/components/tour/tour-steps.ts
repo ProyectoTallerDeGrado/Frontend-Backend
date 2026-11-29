@@ -26,6 +26,7 @@ const SCREEN_TEXT: Record<string, string> = {
   "/needs": "las dificultades que reportan los emprendedores para atenderlas.",
   "/alerts": "avisos de inactividad y riesgo para revisar, atender o descartar.",
   "/health": "el puntaje de salud, del emprendimiento más urgente al que mejor va.",
+  "/ecosystem": "el portal público: directorio de mentores, aliados, vitrina sectorial, calendario y registro a ferias.",
   "/mentoring/assignments": "habilitar asesores y asignarlos a emprendimientos.",
   "/mentoring/availability": "los horarios en que los emprendedores pueden agendarte.",
   "/mentoring/sessions": "las mentorías: registrar sesiones, recomendaciones y compromisos.",

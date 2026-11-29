@@ -28,6 +28,13 @@ from emprendeu.db.session import get_engine, get_sessionmaker
 from emprendeu.modules.ai_assistant.models import AnalisisSentimiento
 from emprendeu.modules.alerts.models import Alerta, TipoAlerta
 from emprendeu.modules.audit.models import Bitacora
+from emprendeu.modules.ecosystem.models import (
+    ActividadPublica,
+    AliadoInstitucional,
+    MentorPublico,
+    PostulacionFeria,
+    ProyectoVitrina,
+)
 from emprendeu.modules.entrepreneurs.models import (
     Emprendedor,
     EmprendimientoEmprendedor,
@@ -845,6 +852,252 @@ async def seed(session: AsyncSession) -> bool:
             emprendedor_id=entrepreneurs["emprendedor"].emprendedor_id,
             emprendimiento_id=ventures["cafe"].emprendimiento_id,
         )
+    )
+
+    # --- portal del ecosistema (mentores, aliados, vitrina, calendario y ferias) -----
+    session.add_all(
+        [
+            MentorPublico(
+                nombre="MSc. Rodrigo Vaca Suárez",
+                rol="docente",
+                especialidad="Validación de mercado y modelos de negocio",
+                institucion="FCEE · UAGRM",
+                biografia="Docente de administración estratégica y asesor de equipos universitarios en etapa temprana.",
+                linkedin_url="https://www.linkedin.com",
+                orden=1,
+            ),
+            MentorPublico(
+                nombre="Lic. Patricia Hurtado Camacho",
+                rol="docente",
+                especialidad="Finanzas aplicadas y estructura de costos",
+                institucion="FCEE · UAGRM",
+                biografia="Especialista en finanzas para pymes y evaluación económica de emprendimientos emergentes.",
+                linkedin_url="https://www.linkedin.com",
+                orden=2,
+            ),
+            MentorPublico(
+                nombre="Ing. Marcelo Justiniano Paz",
+                rol="jurado",
+                especialidad="Producto digital, software y escalamiento",
+                institucion="Ecosistema Tech Santa Cruz",
+                biografia="Jurado en competencias de innovación tecnológica y mentor de startups SaaS.",
+                linkedin_url="https://www.linkedin.com",
+                sitio_web_url="https://example.org",
+                orden=3,
+            ),
+            MentorPublico(
+                nombre="Dra. Verónica Salvatierra Roca",
+                rol="jurado",
+                especialidad="Economía circular y negocios sostenibles",
+                institucion="Red de Impacto Verde",
+                biografia="Evaluadora de proyectos con impacto ambiental, triple impacto y cadenas productivas locales.",
+                linkedin_url="https://www.linkedin.com",
+                instagram_url="https://www.instagram.com",
+                orden=4,
+            ),
+        ]
+    )
+
+    session.add_all(
+        [
+            AliadoInstitucional(
+                nombre="FCEE · UAGRM",
+                tipo="universidad",
+                descripcion="Facultad de Ciencias Económicas y Empresariales.",
+                orden=1,
+            ),
+            AliadoInstitucional(
+                nombre="Distrito Emprende · GAMSC",
+                tipo="municipio",
+                descripcion="Programa municipal de impulso a ferias y emprendedores.",
+                orden=2,
+            ),
+            AliadoInstitucional(
+                nombre="Cámara de Industria y Comercio",
+                tipo="entidad",
+                descripcion="Articulación empresarial y vinculación comercial.",
+                orden=3,
+            ),
+            AliadoInstitucional(
+                nombre="Fundación Impulso Joven",
+                tipo="ong",
+                descripcion="Becas de formación y capital semilla para jóvenes.",
+                orden=4,
+            ),
+            AliadoInstitucional(
+                nombre="Red de Innovación Sostenible",
+                tipo="ong",
+                descripcion="Acompañamiento técnico para proyectos verdes.",
+                orden=5,
+            ),
+            AliadoInstitucional(
+                nombre="Hub Tecnológico Cruceño",
+                tipo="empresa",
+                descripcion="Espacio de prototipado y mentoría técnica.",
+                orden=6,
+            ),
+        ]
+    )
+
+    session.add_all(
+        [
+            ProyectoVitrina(
+                nombre="AgroSensor",
+                sector="tecnologica",
+                subsector="Agrotecnología e IoT",
+                resumen="Sensores de humedad de bajo costo para pequeños agricultores del norte integrado.",
+                etapa="Incubación",
+                equipo="FCEE · UAGRM",
+                orden=1,
+            ),
+            ProyectoVitrina(
+                nombre="Delivery Barrio",
+                sector="tecnologica",
+                subsector="Comercio local digital",
+                resumen="Aplicación liviana de pedidos y reposición para tiendas de barrio en Santa Cruz.",
+                etapa="Preincubación",
+                equipo="Estudiantes UAGRM",
+                orden=2,
+            ),
+            ProyectoVitrina(
+                nombre="Café Altiplano",
+                sector="gastronomica",
+                subsector="Cafetería de especialidad",
+                resumen="Tostaduría y barra de café boliviano con trazabilidad directa desde los Yungas.",
+                etapa="Incubación",
+                equipo="FCEE · UAGRM",
+                orden=3,
+            ),
+            ProyectoVitrina(
+                nombre="Posada del Oriente",
+                sector="gastronomica",
+                subsector="Hotelería y turismo gastronómico",
+                resumen="Experiencias de hospedaje boutique con cocina regional cruceña de temporada.",
+                etapa="Crecimiento",
+                equipo="Turismo y Negocios",
+                orden=4,
+            ),
+            ProyectoVitrina(
+                nombre="Tejidos Andinos",
+                sector="textil_artesanal",
+                subsector="Moda y tejido artesanal",
+                resumen="Prendas contemporáneas tejidas a mano junto a asociaciones locales de artesanas.",
+                etapa="Crecimiento",
+                equipo="Diseño y Gestión",
+                orden=5,
+            ),
+            ProyectoVitrina(
+                nombre="EcoEnvases",
+                sector="verde_sostenible",
+                subsector="Empaques biodegradables",
+                resumen="Envases compostables para gastronomía fabricados con fibra residual de caña de azúcar.",
+                etapa="Preincubación",
+                equipo="FCEE · UAGRM",
+                orden=6,
+            ),
+        ]
+    )
+
+    feria_distrito = ActividadPublica(
+        titulo="Feria Municipal Distrito Emprende",
+        tipo="feria",
+        alcance="local",
+        fecha_inicio=_ts(14),
+        fecha_fin=_ts(15),
+        lugar="Parque Urbano Central · Santa Cruz",
+        modalidad="presencial",
+        descripcion="Espacio municipal para exponer productos, validar ventas en vivo y conectar con compradores locales.",
+        registro_feria_abierto=True,
+        cupos=40,
+    )
+    feria_uagrm = ActividadPublica(
+        titulo="Feria Universitaria CIE-U · Expo Ideas",
+        tipo="feria",
+        alcance="local",
+        fecha_inicio=_ts(28),
+        fecha_fin=_ts(28),
+        lugar="Campus FCEE · UAGRM",
+        modalidad="presencial",
+        descripcion="Muestra semestral de prototipos, emprendimientos estudiantiles y ronda relámpago con jurados.",
+        registro_feria_abierto=True,
+        cupos=30,
+    )
+    conv_intl = ActividadPublica(
+        titulo="Convocatoria Internacional Hult Prize OnCampus",
+        tipo="convocatoria",
+        alcance="internacional",
+        fecha_inicio=_ts(21),
+        fecha_fin=_ts(45),
+        lugar="Postulación global · Sede UAGRM",
+        modalidad="hibrida",
+        descripcion="Desafío global de emprendimiento social universitario con pase a regionales internacionales.",
+        enlace_externo="https://www.hultprize.org",
+        registro_feria_abierto=False,
+    )
+    evento_demo = ActividadPublica(
+        titulo="Demo Day & Pitch de Invierno",
+        tipo="evento",
+        alcance="local",
+        fecha_inicio=_ts(35),
+        lugar="Auditorio FCEE · UAGRM",
+        modalidad="presencial",
+        descripcion="Presentación abierta de equipos graduados frente a docentes, aliados y entidades financieras.",
+        registro_feria_abierto=False,
+    )
+    session.add_all([feria_distrito, feria_uagrm, conv_intl, evento_demo])
+    await session.flush()
+
+    session.add_all(
+        [
+            PostulacionFeria(
+                actividad_id=feria_distrito.actividad_id,
+                nombre_emprendimiento="Café Altiplano",
+                sector="gastronomica",
+                nombre_contacto="Lucía Fernández Arce",
+                email="cafe.altiplano@emprendeu.bo",
+                telefono="70123456",
+                origen="uagrm",
+                descripcion_producto="Degustación y venta de café de especialidad en grano y filtrado.",
+                requiere_energia=True,
+                estado="confirmada",
+            ),
+            PostulacionFeria(
+                actividad_id=feria_distrito.actividad_id,
+                nombre_emprendimiento="Tejidos Andinos",
+                sector="textil_artesanal",
+                nombre_contacto="Diego Roca Salvatierra",
+                email="tejidos.andinos@emprendeu.bo",
+                telefono="70123457",
+                origen="uagrm",
+                descripcion_producto="Accesorios y prendas de alpaca con diseño contemporáneo.",
+                requiere_energia=False,
+                estado="confirmada",
+            ),
+            PostulacionFeria(
+                actividad_id=feria_uagrm.actividad_id,
+                nombre_emprendimiento="AgroSensor",
+                sector="tecnologica",
+                nombre_contacto="Valeria Chávez Antelo",
+                email="agrosensor@emprendeu.bo",
+                telefono="70123458",
+                origen="uagrm",
+                descripcion_producto="Demostración en vivo de sensores IoT de humedad agrícola.",
+                requiere_energia=True,
+                estado="registrada",
+            ),
+            PostulacionFeria(
+                actividad_id=feria_uagrm.actividad_id,
+                nombre_emprendimiento="EcoEnvases",
+                sector="verde_sostenible",
+                nombre_contacto="Sebastián Parada Ribera",
+                email="ecoenvases@emprendeu.bo",
+                telefono="70123459",
+                origen="uagrm",
+                descripcion_producto="Muestra de envases biodegradables de bagazo de caña.",
+                requiere_energia=False,
+                estado="registrada",
+            ),
+        ]
     )
 
     # --- bitácora: altas de cuenta ---------------------------------------------------

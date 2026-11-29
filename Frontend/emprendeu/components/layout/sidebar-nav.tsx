@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileSpreadsheet,
+  Globe,
   GraduationCap,
   HeartPulse,
   LayoutDashboard,
@@ -51,6 +52,7 @@ const ICONS = {
   sessions: CalendarDays,
   training: GraduationCap,
   health: HeartPulse,
+  ecosystem: Globe,
 } satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
