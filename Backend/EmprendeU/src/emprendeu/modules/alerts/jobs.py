@@ -13,11 +13,14 @@ from emprendeu.core.config import get_settings
 from emprendeu.core.logging import configure_logging
 from emprendeu.db.session import get_engine, get_sessionmaker
 from emprendeu.modules.alerts.service import AlertService
+from emprendeu.modules.notifications import wait_for_pushes
 
 
 async def run_evaluation() -> dict[str, int]:
     async with get_sessionmaker()() as session:
         result = await AlertService(session).evaluate(actor_id=None)
+    # Los push de ausencia salen en segundo plano tras el commit: hay que esperarlos.
+    await wait_for_pushes()
     return result.por_tipo
 
 

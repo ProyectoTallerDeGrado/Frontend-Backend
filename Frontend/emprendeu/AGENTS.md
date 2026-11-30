@@ -160,10 +160,13 @@ consumidos desde componentes cliente.
   - **Mascota 3D** (three.js cargado solo en el cliente): la sección `#mascota` de la landing (`mascot-review.tsx`)
     usa `mascot-refined-scene.ts` en pose fija (`bienvenida`, para comparar con la referencia) y enlaza a **`/mascota`**
     (`MascotStudio`, ruta pública en `proxy.ts`), que monta la misma escena con `{ animated: true, controls: true }`:
-    cámara orbital (`OrbitControls`) y `setEstado(estado)` con cinco poses procedurales (sin clips) basadas en las
-    imágenes de referencia: `bienvenida`, `celebrando` (salto con pie levantado y boca abierta), `descansando`
-    (sentado, párpados caídos y tres puntos de luz), `esperando` (manos juntas, cejas preocupadas) y `pensando`
-    (puño en el mentón). Los brazos son articulados: `poseArm` resuelve un IK de dos huesos (hombro, codo, muñeca),
+    cámara orbital (`OrbitControls`) y `setEstado(estado)` con nueve poses procedurales (sin clips) basadas en las
+    imágenes de referencia: `bienvenida`, `feliz` (manos en la cintura, sonrisa amplia y estrella 3D de 4 puntas sobre
+    el rayo central), `celebrando` (salto con pie levantado y boca abierta), `pensando` (puño en el mentón), `duda`
+    (mirada arriba-derecha hacia un signo `?` 3D luminoso y mano derecha en la cintura con líneas de énfasis),
+    `esperando` (manos juntas, cejas preocupadas), `triste` (manos abrazadas al pecho, párpados inclinados y lágrima
+    celeste 3D), `enojado` (vidrio encendido en rojo, dos nubes de vapor 3D, cejas en V, boca en ceño y puños en la
+    cintura) y `descansando` (sentado, párpados caídos y tres puntos de luz). Los brazos son articulados: `poseArm` resuelve un IK de dos huesos (hombro, codo, muñeca),
     regenera el tubo y orienta la mano; `pushOut` empuja muñeca, codo y muestras del tubo fuera del vidrio y la rosca,
     así que un brazo nunca atraviesa la cabeza. Las piernas se estiran de la cadera al tobillo (sentarse, levantar un
     pie). Las poses (`POSES`) se interpolan con amortiguación y cada una añade su bucle (respiración, parpadeo,
@@ -176,11 +179,18 @@ consumidos desde componentes cliente.
   `BrandPanel` de `auth` (variante `compact`, con su propio mensaje) y los pasos `APPLY_STEPS` que
   exporta el barrel de `landing`; enlace «Volver al inicio» y, al enviar, qué pasa después.
 - **Asistente de ayuda** (`features/ai_assistant`: `HelpChat`, `stores/help-chat-store.ts`, `askHelpAction`): botón
-  flotante abajo a la derecha en todo el área autenticada (lo compone `app/(app)/layout.tsx` y `AppShell` lo pinta
-  en su ranura `overlays`). Chat con `POST /ai/help` (Gemini o, sin cupo, la guía sin IA, marcada como tal),
-  preguntas sugeridas según la ruta (`help-suggestions.ts`), Markdown mínimo sin HTML, `Esc` cierra. La conversación
-  vive solo en el store (se conserva al navegar, se pierde al recargar). Los avisos (`Toaster`) suben a `bottom-24`
-  para no tapar el botón.
+  flotante abajo a la derecha con **Foki 3D** sin fondo (`components/mascot/mascot-avatar.tsx`, un único contexto
+  WebGL en modo transparente/compacto, reaccionando automáticamente según estado: `bienvenida`, `feliz`, `esperando`,
+  `pensando`, `celebrando`, `duda`, `triste`, `descansando`) en todo el área autenticada (lo compone
+  `app/(app)/layout.tsx` y `AppShell` lo pinta en su ranura `overlays`). Chat con `POST /ai/help` (Gemini o, sin cupo,
+  la guía sin IA, marcada como tal), preguntas sugeridas según la ruta (`help-suggestions.ts`), Markdown mínimo sin
+  HTML, `Esc` cierra. La conversación vive solo en el store (se conserva al navegar, se pierde al recargar). Los avisos
+  (`Toaster`) suben a `bottom-28`/`bottom-30` para no tapar a Foki.
+- **Notificaciones móviles** (`features/notifications`: `BroadcastScreen`, `/notifications`, permiso `config:consulta`;
+  enviar requiere `config:modificacion`): pantalla con el estilo de Parámetros para enviar noticias y avisos push a los
+  celulares eligiendo la cara de Foki (`public/brand/foki/*.png`), destinatarios (todos, por etapa o un emprendimiento),
+  vista previa móvil en vivo e historial de envíos recientes. En `/settings/tracking` se muestra además la escala de
+  avisos automáticos de Foki por ausencia (`3 / inactividad_dias / 2 × inactividad_dias`).
 - **Tutorial guiado** (`features/auth/components/tour/`: `GuidedTour`, `RestartTourButton`, `tour-steps.ts`; store
   `features/auth/stores/tour-store.ts`): si `/auth/me` trae `tutorial_completado_at = null`, arranca solo al entrar.
   Oscurece la pantalla, recorta el elemento del paso (`data-tour="nav"`, `nav-group-<grupo>`, `account`, `help`) y
@@ -261,6 +271,7 @@ features/
 components/
 ├── ui/                       # primitivas shadcn — generadas, sin lógica de negocio
 ├── layout/                   # shell, sidebar agrupado, menú móvil, PageHeader, SectionHeader, transición de página
+├── mascot/                   # motor 3D compartido de Foki (`mascot-refined-scene.ts`, `MascotAvatar`, `MASCOT_MOODS`)
 ├── forms/                    # piezas de formulario en hojas laterales (form-bits)
 └── data/                     # presentación de datos sin negocio: DataTable, SearchBar, FilterPills,
                               # StatusPill, EmptyState, TabNav, CountUp, Skeleton/PageSkeleton
@@ -271,7 +282,7 @@ proxy.ts                   ✅ # (Next 16) antiguo middleware: protege rutas pri
 
 ### Features previstas (mapa inicial — ajústalo con el usuario antes de implementar)
 
-`auth` ✅, `users` ✅, `audit` ✅, `alerts` ✅, `gamification` ✅, `ventures` ✅, `indicators` ✅, `mentoring` ✅, `entrepreneurs` ✅, `ai_assistant` ✅ (todas conectadas al backend); `training` ✅ (`/training`, `/training/[id]`), `landing` ✅ (`/`, página pública con aliados, directorio de mentores, calendario público y registro rápido a ferias), `ecosystem` ✅ (`/ecosystem`, gestión del portal público y estadísticas de ferias), `documents` ✅ (`/ventures/[id]/documents`, con descarga por `route.ts`) — los
+`auth` ✅, `users` ✅, `audit` ✅, `alerts` ✅, `gamification` ✅, `ventures` ✅, `indicators` ✅, `mentoring` ✅, `entrepreneurs` ✅, `ai_assistant` ✅ (todas conectadas al backend); `training` ✅ (`/training`, `/training/[id]`), `landing` ✅ (`/`, página pública con aliados, directorio de mentores, calendario público y registro rápido a ferias), `ecosystem` ✅ (`/ecosystem`, gestión del portal público y estadísticas de ferias), `documents` ✅ (`/ventures/[id]/documents`, con descarga por `route.ts`), `notifications` ✅ (`/notifications`, envío de avisos push móviles con expresión de Foki e historial) — los
 mismos nombres que los módulos del backend (regla global §4.6). Registra aquí cada feature nueva.
 
 ## 4. Reglas de la web

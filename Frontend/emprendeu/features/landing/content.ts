@@ -1,3 +1,4 @@
+import { MASCOT_MOODS, type MascotState } from "@/components/mascot/moods";
 import type { PublicEcosystem } from "@/features/ecosystem";
 
 /**
@@ -170,20 +171,14 @@ export const MASCOT = {
   canvasLabel: "Bombilla amigable, la mascota del CIE-U",
   statesLabel: "Probar estados de la mascota",
   /** Estados que muestra la página `/mascota`. */
-  studioStates: [
-    { id: "bienvenida", label: "Bienvenida", hint: "Saluda con la palma abierta y te invita a pasar." },
-    { id: "celebrando", label: "Celebrando", hint: "Salta de alegría con los puños arriba." },
-    { id: "descansando", label: "Descansando", hint: "Se sienta con sueño y tres puntos de luz sobre la cabeza." },
-    { id: "esperando", label: "Esperando respuesta", hint: "Junta las manos al pecho y espera con cara de preocupación." },
-    { id: "pensando", label: "Pensando", hint: "Se lleva la mano al mentón y mira hacia arriba." },
-  ],
+  studioStates: MASCOT_MOODS,
   studioTitle: "Conoce a la mascota del CIE-U",
   studioLead: "Arrastra para girarla y usa la rueda o dos dedos para acercarte.",
   studioLink: "Verla en 3D con animaciones",
   studioBack: "Volver al inicio",
 } as const;
 
-export type MascotState = (typeof MASCOT.studioStates)[number]["id"];
+export type { MascotState };
 
 /**
  * Datos de respaldo del portal del ecosistema cuando el backend no está disponible o aún no tiene

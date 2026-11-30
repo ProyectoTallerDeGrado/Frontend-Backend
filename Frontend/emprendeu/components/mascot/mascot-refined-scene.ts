@@ -52,8 +52,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
-import type { MascotState } from "../content";
-import { motionPaused } from "../stores/motion-store";
+import type { MascotState } from "./moods";
 
 /**
  * Mascota del CIE-U (Foki): bombilla 3D modelada en código con three.js y guantes esculpidos en
@@ -90,9 +89,10 @@ function radialTexture(stops: [number, string][]) {
 /**
  * Vidrio dorado translúcido calibrado a las imágenes de referencia de Foki:
  * brillo interno radial del filamento, doble pared vítrea Fresnel con borde luminoso,
- * reflejo satinado dependiente de la cámara y rubor cálido en las mejillas.
+ * reflejo satinado dependiente de la cámara, rubor cálido en las mejillas y transición
+ * cromática al rojo encendido en el estado `enojado`.
  */
-function glassMaterial(glow: { value: number }) {
+function glassMaterial(glow: { value: number }, anger: { value: number }) {
   const m = new MeshStandardMaterial({
     color: 0xffffff,
     roughness: 1.0,
@@ -117,7 +117,21 @@ function glassMaterial(glow: { value: number }) {
     shader.uniforms.uLowLeft = { value: c(0xf58e02, 1.06) };     // cuello izquierdo ámbar rico
     shader.uniforms.uLowRight = { value: c(0xfa9c08, 1.08) };    // cuello derecho ámbar rico
     shader.uniforms.uBlush = { value: c(0xfc681c, 1.10) };       // mejillas coral-melocotón cálidas
+    // Paleta roja encendida calibrada a `enojado.jpeg`
+    shader.uniforms.uRedTop = { value: c(0xdc1c18, 1.08) };
+    shader.uniforms.uRedForehead = { value: c(0xff5a34, 1.14) };
+    shader.uniforms.uRedUnderMouth = { value: c(0xff6f42, 1.18) };
+    shader.uniforms.uRedCoreGlow = { value: c(0xff7e50, 1.22) };
+    shader.uniforms.uRedBasePool = { value: c(0xffb878, 1.38) };
+    shader.uniforms.uRedLeftMid = { value: c(0xe42218, 1.08) };
+    shader.uniforms.uRedRightMid = { value: c(0xec2a1e, 1.08) };
+    shader.uniforms.uRedGlassRim = { value: c(0xffb4a2, 1.50) };
+    shader.uniforms.uRedOuterEdge = { value: c(0xc41814, 1.04) };
+    shader.uniforms.uRedLowLeft = { value: c(0xde2016, 1.06) };
+    shader.uniforms.uRedLowRight = { value: c(0xe8281c, 1.08) };
+    shader.uniforms.uRedBlush = { value: c(0xde1c18, 1.18) };
     shader.uniforms.uGlow = glow;
+    shader.uniforms.uAnger = anger;
 
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vObj; varying vec3 vN; varying vec3 vEye;")
@@ -135,7 +149,14 @@ function glassMaterial(glow: { value: number }) {
         uniform vec3 uLeftMid; uniform vec3 uRightMid;
         uniform vec3 uGlassRim; uniform vec3 uOuterEdge;
         uniform vec3 uLowLeft; uniform vec3 uLowRight;
-        uniform vec3 uBlush; uniform float uGlow;`,
+        uniform vec3 uBlush;
+        uniform vec3 uRedTop; uniform vec3 uRedForehead; uniform vec3 uRedUnderMouth;
+        uniform vec3 uRedCoreGlow; uniform vec3 uRedBasePool;
+        uniform vec3 uRedLeftMid; uniform vec3 uRedRightMid;
+        uniform vec3 uRedGlassRim; uniform vec3 uRedOuterEdge;
+        uniform vec3 uRedLowLeft; uniform vec3 uRedLowRight;
+        uniform vec3 uRedBlush;
+        uniform float uGlow; uniform float uAnger;`,
       )
       .replace(
         "#include <color_fragment>",
@@ -146,53 +167,67 @@ function glassMaterial(glow: { value: number }) {
       float f = pow(1.0 - ndv, 1.35);
       float sideR = smoothstep(-0.22, 0.22, vObj.x);
       float glowBoost = clamp(uGlow, 0.65, 1.35);
+      float ang = clamp(uAnger, 0.0, 1.0);
 
-      // 1. Base vertical translúcida: centro luminoso -> cúpula ámbar cálida
-      vec3 warm = mix(uForehead, uTop, smoothstep(0.22, 0.94, vObj.y));
+      vec3 topC = mix(uTop, uRedTop, ang);
+      vec3 foreheadC = mix(uForehead, uRedForehead, ang);
+      vec3 underMouthC = mix(uUnderMouth, uRedUnderMouth, ang);
+      vec3 coreGlowC = mix(uCoreGlow, uRedCoreGlow, ang);
+      vec3 basePoolC = mix(uBasePool, uRedBasePool, ang);
+      vec3 leftMidC = mix(uLeftMid, uRedLeftMid, ang);
+      vec3 rightMidC = mix(uRightMid, uRedRightMid, ang);
+      vec3 glassRimC = mix(uGlassRim, uRedGlassRim, ang);
+      vec3 outerEdgeC = mix(uOuterEdge, uRedOuterEdge, ang);
+      vec3 lowLeftC = mix(uLowLeft, uRedLowLeft, ang);
+      vec3 lowRightC = mix(uLowRight, uRedLowRight, ang);
+      vec3 blushC = mix(uBlush, uRedBlush, ang);
+
+      // 1. Base vertical translúcida: centro luminoso -> cúpula ámbar cálida (o roja en enojado)
+      vec3 warm = mix(foreheadC, topC, smoothstep(0.22, 0.94, vObj.y));
 
       // Iluminación suave en el rostro central (entre ojos y bajo la boca)
       float faceCenter = exp(-dot((vObj.xy - vec2(0.06, -0.26)) / vec2(0.68, 0.56), (vObj.xy - vec2(0.06, -0.26)) / vec2(0.68, 0.56)));
-      warm = mix(warm, uUnderMouth, faceCenter * 0.55 * smoothstep(-0.2, 0.35, vObj.z));
+      warm = mix(warm, underMouthC, faceCenter * 0.55 * smoothstep(-0.2, 0.35, vObj.z));
 
-      // 2. Profundidad ámbar saturada en las curvaturas laterales (da volumen esférico de vidrio)
-      vec3 sideMid = mix(uLeftMid, uRightMid, sideR);
+      // 2. Profundidad saturada en las curvaturas laterales (da volumen esférico de vidrio)
+      vec3 sideMid = mix(leftMidC, rightMidC, sideR);
       float midBand = smoothstep(-1.25, -0.25, vObj.y) * (1.0 - smoothstep(0.45, 0.95, vObj.y));
       float depthRing = smoothstep(0.14, 0.56, f) * (1.0 - smoothstep(0.80, 0.96, f));
       warm = mix(warm, sideMid, depthRing * midBand * 0.88);
 
-      // Zona baja del cuello: ámbar cálido hacia los bordes, más luminoso al centro
-      vec3 lowCol = mix(uLowLeft, uLowRight, sideR);
+      // Zona baja del cuello: ámbar/rojo cálido hacia los bordes, más luminoso al centro
+      vec3 lowCol = mix(lowLeftC, lowRightC, sideR);
       float lowMask = 1.0 - smoothstep(-1.20, -0.56, vObj.y);
       warm = mix(warm, lowCol, lowMask * (0.58 + 0.36 * smoothstep(0.14, 0.72, f)));
 
-      // 3. Resplandor interno radial del filamento (sutil, conserva la saturación dorada)
+      // 3. Resplandor interno radial del filamento
       vec2 filD = (vObj.xy - vec2(0.05, -0.78)) / vec2(0.50, 0.42);
       float filRadial = exp(-dot(filD, filD)) * smoothstep(-0.20, 0.35, vObj.z);
-      warm = mix(warm, uCoreGlow, filRadial * 0.32 * glowBoost);
+      warm = mix(warm, coreGlowC, filRadial * 0.32 * glowBoost);
 
       // Halo luminoso cálido en la base del vidrio sobre la rosca
       vec2 baseD = (vObj.xy - vec2(0.04, -1.27)) / vec2(0.42, 0.19);
       float baseRadial = exp(-dot(baseD, baseD)) * smoothstep(-0.30, 0.2, vObj.z);
-      warm = mix(warm, uBasePool, baseRadial * 0.44 * glowBoost);
+      warm = mix(warm, basePoolC, baseRadial * 0.44 * glowBoost);
 
-      // 4. Mejillas ruborizadas coral-melocotón suaves bajo los ojos
+      // 4. Mejillas ruborizadas coral-melocotón (más intensas al enojarse)
       vec2 leftCheek = (vObj.xy - vec2(-0.56, -0.44)) / vec2(0.26, 0.18);
       vec2 rightCheek = (vObj.xy - vec2(0.67, -0.37)) / vec2(0.25, 0.17);
       float blush = max(exp(-dot(leftCheek, leftCheek)), exp(-dot(rightCheek, rightCheek)));
-      warm = mix(warm, uBlush, blush * 0.74 * smoothstep(0.05, 0.28, vObj.z));
+      warm = mix(warm, blushC, blush * mix(0.74, 0.88, ang) * smoothstep(0.05, 0.28, vObj.z));
 
       // 5. Doble pared de vidrio cristalina (línea Fresnel nítida recorriendo todo el contorno y cuello)
       float glassWall = smoothstep(0.68, 0.83, f) * (1.0 - smoothstep(0.91, 0.985, f));
       float wallBias = mix(0.78, 1.0, sideR) * (0.84 + 0.16 * smoothstep(-0.5, 0.7, vObj.y));
       float neckRim = (1.0 - smoothstep(-1.34, -0.48, vObj.y)) * smoothstep(0.58, 0.83, f) * (1.0 - smoothstep(0.91, 0.985, f));
-      warm = mix(warm, uGlassRim, clamp(glassWall * wallBias * 0.84 + neckRim * 0.68, 0.0, 0.90));
+      warm = mix(warm, glassRimC, clamp(glassWall * wallBias * 0.84 + neckRim * 0.68, 0.0, 0.90));
 
       // Arco vítreo fino sobre la coronilla de la cúpula
       float topCrest = smoothstep(0.75, 0.98, vObj.y) * smoothstep(0.42, 0.78, f) * (1.0 - smoothstep(0.88, 0.985, f));
-      warm = mix(warm, uGlassRim, topCrest * 0.52);
+      warm = mix(warm, glassRimC, topCrest * 0.52);
 
-      // Silueta exterior ámbar limpia para recortar con nitidez sobre fondo oscuro o claro
-      warm = mix(warm, uOuterEdge, smoothstep(0.90, 0.995, f) * 0.72);
+      // Silueta exterior limpia para recortar con nitidez sobre fondo oscuro o claro
+      warm = mix(warm, outerEdgeC, smoothstep(0.90, 0.995, f) * 0.72);
 
       // 6. Brillo especular vítreo dependiente de la cámara (luce como vidrio real al rotar en 3D)
       vec3 keyDir = normalize(vec3(-0.52, 0.58, 0.63));
@@ -201,7 +236,7 @@ function glassMaterial(glow: { value: number }) {
       vec3 rimDir = normalize(vec3(0.75, 0.35, 0.56));
       vec3 halfRim = normalize(rimDir + V);
       float specRim = pow(max(0.0, dot(N, halfRim)), 38.0) * 0.12;
-      warm += vec3(1.0, 0.95, 0.78) * (specSoft + specRim);
+      warm += mix(vec3(1.0, 0.95, 0.78), vec3(1.0, 0.86, 0.82), ang) * (specSoft + specRim);
 
       diffuseColor.rgb = vec3(0.0);
     `,
@@ -414,19 +449,23 @@ function taperedTube(points: V3[], radius: number, material: Material) {
 type EyeShaderUniforms = {
   uLook: { value: Vector2 };
   uLid: { value: number };
+  uLidTilt: { value: number };
+  uAnger: { value: number };
   uLeft: { value: number };
   uAspect: { value: number };
 };
 
 /**
  * Shader del ojo completo: esclerótica crema, iris marrón/ámbar recortado dentro del globo (nunca
- * se sale al mirar arriba-derecha en `pensando`), brillos especulares nítidos y párpado dorado 3D
- * con pliegue y pestaña oscura para `descansando` y parpadeos naturales.
+ * se sale al mirar arriba-derecha en `pensando`), brillos especulares nítidos y párpado 3D
+ * con inclinación (triste/enojado), pliegue y pestaña oscura para parpadeos y expresiones.
  */
 function createEyeShaderMaterial(left: boolean, aspect: number) {
   const uniforms: EyeShaderUniforms = {
     uLook: { value: new Vector2(0, 0) },
     uLid: { value: 0 },
+    uLidTilt: { value: 0 },
+    uAnger: { value: 0 },
     uLeft: { value: left ? 1 : 0 },
     uAspect: { value: aspect },
   };
@@ -447,6 +486,8 @@ function createEyeShaderMaterial(left: boolean, aspect: number) {
       varying vec3 vNormalView;
       uniform vec2 uLook;
       uniform float uLid;
+      uniform float uLidTilt;
+      uniform float uAnger;
       uniform float uLeft;
       uniform float uAspect;
 
@@ -458,6 +499,7 @@ function createEyeShaderMaterial(left: boolean, aspect: number) {
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
         float rEye = length(p);
+        float ang = clamp(uAnger, 0.0, 1.0);
 
         // Esclerótica luminosa crema-blanco con sombra ambiental suave bajo el párpado superior
         // y borde inferior integrado cálidamente al foco (sin aro marrón duro abajo, igual a biebenida)
@@ -465,11 +507,12 @@ function createEyeShaderMaterial(left: boolean, aspect: number) {
         // Sombra suave superior proyectada por el arco de pestaña (da volumen y vida al ojo)
         float topAO = smoothstep(0.30, 0.96, p.y);
         sclera = mix(sclera, toLin(vec3(0.84, 0.67, 0.50)), topAO * 0.42);
-        // Transición cálida melocotón-dorada en el borde exterior/inferior hacia el vidrio
-        sclera = mix(sclera, toLin(vec3(0.95, 0.72, 0.44)), smoothstep(0.76, 1.01, rEye) * 0.65);
+        // Transición cálida melocotón-dorada (o coral-roja en enojado) en el borde exterior/inferior
+        vec3 edgeTint = mix(toLin(vec3(0.95, 0.72, 0.44)), toLin(vec3(0.94, 0.40, 0.28)), ang);
+        sclera = mix(sclera, edgeTint, smoothstep(0.76, 1.01, rEye) * 0.65);
         if (uLeft > 0.5) {
           float warmCorner = exp(-dot((vUv - vec2(0.14, 0.28)) * 2.0, (vUv - vec2(0.14, 0.28)) * 2.0));
-          sclera = mix(sclera, toLin(vec3(0.96, 0.63, 0.34)), warmCorner * 0.24);
+          sclera = mix(sclera, mix(toLin(vec3(0.96, 0.63, 0.34)), toLin(vec3(0.92, 0.34, 0.24)), ang), warmCorner * 0.24);
         }
 
         // Iris calibrado a la referencia: izq 0.17x0.20 en (-0.11,0.53), der 0.16x0.205 en (0.225,0.475)
@@ -518,11 +561,12 @@ function createEyeShaderMaterial(left: boolean, aspect: number) {
 
         vec3 col = mix(sclera, irisCol, irisMask);
 
-        // Párpado superior dorado cálido 3D (descansando + parpadeo natural)
+        // Párpado superior 3D (descansando, triste con caída exterior, enojado con corte interior y parpadeo)
         float lidAmt = clamp(uLid, 0.0, 1.0);
         if (lidAmt > 0.005) {
-          float arch = 0.14 * (1.0 - p.x * p.x);
-          float lidY = mix(1.18, -1.08, lidAmt) + arch * (1.0 - lidAmt * 0.65);
+          float arch = 0.14 * (1.0 - p.x * p.x) * (1.0 - min(abs(uLidTilt) * 1.4, 0.85));
+          float tiltSign = uLeft > 0.5 ? 1.0 : -1.0;
+          float lidY = mix(1.18, -1.08, lidAmt) + arch * (1.0 - lidAmt * 0.65) + p.x * tiltSign * uLidTilt;
           float distFromEdge = p.y - lidY;
 
           float lidShadow = smoothstep(-0.30, 0.0, distFromEdge) * (1.0 - smoothstep(0.0, 0.04, distFromEdge));
@@ -530,11 +574,14 @@ function createEyeShaderMaterial(left: boolean, aspect: number) {
 
           float lidHeight = clamp(distFromEdge / max(0.35, 1.05 - lidY), 0.0, 1.0);
           float domeShade = clamp(dot(normalize(vNormalView), normalize(vec3(-0.35, 0.45, 0.82))), 0.0, 1.0);
-          vec3 lidCol = mix(toLin(vec3(0.98, 0.70, 0.08)), toLin(vec3(1.0, 0.86, 0.22)), smoothstep(0.08, 0.72, lidHeight));
+          vec3 goldLid = mix(toLin(vec3(0.98, 0.70, 0.08)), toLin(vec3(1.0, 0.86, 0.22)), smoothstep(0.08, 0.72, lidHeight));
+          vec3 redLid = mix(toLin(vec3(0.94, 0.28, 0.18)), toLin(vec3(1.0, 0.48, 0.30)), smoothstep(0.08, 0.72, lidHeight));
+          vec3 lidCol = mix(goldLid, redLid, ang);
           lidCol *= 0.90 + 0.16 * domeShade;
-          // Pliegue superior cálido ámbar (reemplaza la línea negra superior al entrecerrar los ojos)
-          float topBorder = smoothstep(0.84, 0.99, rEye) * smoothstep(0.0, 0.4, p.y);
-          lidCol = mix(lidCol, toLin(vec3(0.90, 0.48, 0.03)), topBorder * 0.65);
+          // Pliegue superior suave integrado al vidrio (evita corte duro en triste/descansando)
+          float topBorder = smoothstep(0.86, 0.995, rEye) * smoothstep(0.05, 0.45, p.y);
+          vec3 foldTint = mix(toLin(vec3(0.96, 0.62, 0.08)), toLin(vec3(0.86, 0.22, 0.14)), ang);
+          lidCol = mix(lidCol, foldTint, topBorder * 0.40);
 
           float inLid = smoothstep(-0.015, 0.02, distFromEdge);
           col = mix(col, lidCol, inLid);
@@ -725,7 +772,88 @@ function buildFace() {
   onGlass(mouth, 0.14, -0.495, 0.038);
   face.add(mouth);
 
-  return { face, eyes, eyeUniforms, lidArcs, brows, smile, mouth };
+  // Ceño fruncido (arco invertido) calibrado a `enojado.jpeg`
+  const frown = taperedTube(
+    [
+      [-0.125, -0.044, 0],
+      [-0.068, 0.015, 0.008],
+      [0, 0.036, 0.012],
+      [0.068, 0.015, 0.008],
+      [0.125, -0.044, 0],
+    ],
+    0.025,
+    smileMaterial,
+  );
+  frown.name = "frown";
+  frown.visible = false;
+  onGlass(frown, 0.12, -0.345, 0.022);
+  frown.rotation.set(0, 0, 0);
+  face.add(frown);
+
+  // Lágrima celeste cristalina 3D sobre la mejilla derecha (calibrada a `triste.jpeg`)
+  const tearGeo = lathe(
+    [
+      [0, -0.135],
+      [0.044, -0.126],
+      [0.076, -0.095],
+      [0.086, -0.048],
+      [0.074, 0.012],
+      [0.046, 0.074],
+      [0.020, 0.124],
+      [0, 0.156],
+    ],
+    40,
+    44,
+  );
+  const tearMat = new ShaderMaterial({
+    transparent: true,
+    toneMapped: false,
+    vertexShader: `
+      varying vec3 vN;
+      varying vec3 vV;
+      varying vec3 vP;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * normal);
+        vV = normalize(-mv.xyz);
+        vP = position;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vN;
+      varying vec3 vV;
+      varying vec3 vP;
+      vec3 toLin(vec3 srgb) { return pow(max(srgb, 0.0), vec3(2.2)) / 1.15; }
+      void main() {
+        vec3 N = normalize(vN);
+        vec3 V = normalize(vV);
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float fres = pow(1.0 - ndv, 1.55);
+        float vertical = smoothstep(-0.13, 0.15, vP.y);
+        vec3 deepAqua = toLin(vec3(0.28, 0.72, 0.94));
+        vec3 skyCyan = toLin(vec3(0.68, 0.92, 1.0));
+        vec3 iceWhite = toLin(vec3(0.98, 1.0, 1.0));
+        vec3 col = mix(deepAqua, skyCyan, 0.25 + 0.60 * vertical);
+        // Contorno cristalino brillante como gota de agua real
+        col = mix(col, iceWhite, smoothstep(0.32, 0.92, fres) * 0.92);
+        // Reflejo especular ovalado limpio en la zona superior-izquierda
+        vec3 lDir = normalize(vec3(-0.42, 0.56, 0.85));
+        float spec = pow(max(0.0, dot(N, normalize(lDir + V))), 34.0);
+        float glint = smoothstep(0.45, 0.72, spec);
+        col += vec3(2.4) * (spec * 0.50 + glint * 1.15);
+        gl_FragColor = vec4(col, 0.96);
+      }`,
+  });
+  const tear = new Mesh(tearGeo, tearMat);
+  tear.name = "tear";
+  tear.scale.set(0.92, 0.92, 0.58);
+  tear.visible = false;
+  onGlass(tear, 0.635, -0.405, 0.046);
+  tear.rotation.z -= 0.05;
+  tear.renderOrder = 6;
+  face.add(tear);
+
+  return { face, eyes, eyeUniforms, lidArcs, brows, smile, mouth, frown, tear };
 }
 
 // ───────────────────────── luz interior (enmascarada con stencil al vidrio visible) ─────────────────────────
@@ -743,16 +871,19 @@ function applyFilamentStencil(material: Material) {
   material.stencilZPass = KeepStencilOp;
 }
 
-function buildFilament() {
+function buildFilament(anger: { value: number }) {
   const filament = new Group();
   filament.name = "filament";
-  // Núcleo incandescente crema-amarillo (#fffad0) y borde dorado cálido (#ffe252)
+  // Núcleo incandescente crema-amarillo (#fffad0) y borde dorado cálido (#ffe252); coral-crema en enojado
   const wire = new ShaderMaterial({
     transparent: true,
     toneMapped: false,
     uniforms: {
       uCore: { value: new Color(0xfffad0).multiplyScalar(1.12 / EXPOSURE) },
       uEdge: { value: new Color(0xffe252).multiplyScalar(0.96 / EXPOSURE) },
+      uRedCore: { value: new Color(0xffe9dc).multiplyScalar(1.14 / EXPOSURE) },
+      uRedEdge: { value: new Color(0xff9c7c).multiplyScalar(0.98 / EXPOSURE) },
+      uAnger: anger,
     },
     vertexShader: `
       varying vec3 vN;
@@ -766,11 +897,17 @@ function buildFilament() {
     fragmentShader: `
       uniform vec3 uCore;
       uniform vec3 uEdge;
+      uniform vec3 uRedCore;
+      uniform vec3 uRedEdge;
+      uniform float uAnger;
       varying vec3 vN;
       varying vec3 vV;
       void main() {
         float facing = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);
-        vec3 col = mix(uEdge, uCore, smoothstep(0.12, 0.68, facing));
+        float ang = clamp(uAnger, 0.0, 1.0);
+        vec3 coreC = mix(uCore, uRedCore, ang);
+        vec3 edgeC = mix(uEdge, uRedEdge, ang);
+        vec3 col = mix(edgeC, coreC, smoothstep(0.12, 0.68, facing));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -850,10 +987,11 @@ function buildFilament() {
   // Reflejos cáusticos suaves en la base interior del vidrio (más orgánicos, sin aros rígidos)
   const innerRings = new Group();
   innerRings.name = "glass-interior-rings";
-  for (const [radius, tube, color, opacity] of [
-    [0.445, 0.009, 0xffd245, 0.42],
-    [0.355, 0.011, 0xfff08a, 0.52],
-    [0.245, 0.012, 0xfff8c8, 0.48],
+  const innerRingMats: { mat: MeshBasicMaterial; gold: Color; red: Color }[] = [];
+  for (const [radius, tube, color, redColor, opacity] of [
+    [0.445, 0.009, 0xffd245, 0xff7650, 0.42],
+    [0.355, 0.011, 0xfff08a, 0xffa67a, 0.52],
+    [0.245, 0.012, 0xfff8c8, 0xffd0b0, 0.48],
   ]) {
     const ringMat = new MeshBasicMaterial({
       color,
@@ -866,10 +1004,11 @@ function buildFilament() {
     ring.rotation.x = Math.PI / 2;
     ring.renderOrder = 3;
     innerRings.add(ring);
+    innerRingMats.push({ mat: ringMat, gold: new Color(color), red: new Color(redColor) });
   }
   filament.add(innerRings);
 
-  return { filament, disc, wireMeshes, innerRings };
+  return { filament, disc, wireMeshes, innerRings, loopAuraMat, discMat, innerRingMats };
 }
 
 // ───────────────────────── rayos ─────────────────────────
@@ -945,6 +1084,193 @@ function buildRays() {
   return { rays, list };
 }
 
+/** Estrella dorada 3D de 4 puntas redondeadas flotando sobre el rayo central (calibrada a `feliz.jpeg`). */
+function buildHappyStar() {
+  const angSegs = 96;
+  const radSegs = 14;
+  const vertices: number[] = [];
+  const indices: number[] = [];
+
+  // Forma de destello ✦ regordeta con cintura llena y 4 puntas suaves redondeadas (como `feliz.jpeg`)
+  const starRadius = (theta: number) => {
+    const c = Math.cos(2 * theta);
+    return 0.084 + 0.108 * Math.pow(c * c, 1.15);
+  };
+
+  // Hemisferio frontal (+Z) y trasero (-Z) unidos en el borde para un volumen 3D abombado suave
+  for (const side of [1, -1] as const) {
+    const baseVertex = vertices.length / 3;
+    vertices.push(0, 0, side * 0.064);
+    for (let r = 1; r <= radSegs; r++) {
+      const u = r / radSegs;
+      const z = side * 0.064 * Math.sqrt(Math.max(0, 1 - u * u));
+      for (let a = 0; a <= angSegs; a++) {
+        const theta = (a / angSegs) * Math.PI * 2;
+        const rad = starRadius(theta) * u;
+        vertices.push(Math.cos(theta) * rad, Math.sin(theta) * rad, z);
+      }
+    }
+    const stride = angSegs + 1;
+    // Abanico central
+    for (let a = 0; a < angSegs; a++) {
+      const v1 = baseVertex + 1 + a;
+      const v2 = baseVertex + 1 + a + 1;
+      if (side > 0) indices.push(baseVertex, v1, v2);
+      else indices.push(baseVertex, v2, v1);
+    }
+    // Anillos concéntricos
+    for (let r = 1; r < radSegs; r++) {
+      const row0 = baseVertex + 1 + (r - 1) * stride;
+      const row1 = baseVertex + 1 + r * stride;
+      for (let a = 0; a < angSegs; a++) {
+        const p00 = row0 + a;
+        const p01 = row0 + a + 1;
+        const p10 = row1 + a;
+        const p11 = row1 + a + 1;
+        if (side > 0) {
+          indices.push(p00, p10, p11, p00, p11, p01);
+        } else {
+          indices.push(p00, p11, p10, p00, p01, p11);
+        }
+      }
+    }
+  }
+
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const mat = luminousGoldShaderMaterial(0xfff172, 0xe88604);
+  const star = new Mesh(geo, mat);
+  star.name = "happy-star";
+  star.position.set(0.096, 1.74, 0.02);
+  star.visible = false;
+  return star;
+}
+
+/** Dos nubes 3D de vapor rojo-coral con tres lóbulos bien definidos y colita hacia la cabeza (`enojado.jpeg`). */
+function buildSteamPuffs() {
+  const mat = luminousGoldShaderMaterial(0xff7264, 0xd82822);
+  const group = new Group();
+  group.name = "angry-steam";
+  const puffs: Group[] = [];
+  const meshes: Mesh[] = [];
+
+  // Perfil de la colita puntiaguda curva que nace desde la cabeza hacia los 3 lóbulos
+  const tailCurve = new CatmullRomCurve3(
+    [
+      new Vector3(-0.02, 0.09, 0),
+      new Vector3(0.04, -0.01, 0),
+      new Vector3(0.115, -0.105, 0),
+      new Vector3(0.195, -0.175, 0),
+    ],
+    false,
+    "centripetal",
+  );
+  const tailGeo = new TubeGeometry(tailCurve, 28, 0.088, 16, false);
+  const pos = tailGeo.attributes.position;
+  for (let i = 0; i <= 28; i++) {
+    const t = i / 28;
+    const center = tailCurve.getPointAt(t);
+    const factor = Math.pow(1 - t, 1.15);
+    for (let j = 0; j <= 16; j++) {
+      const k = i * 17 + j;
+      const v = new Vector3().fromBufferAttribute(pos, k).sub(center).multiplyScalar(factor).add(center);
+      pos.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
+  tailGeo.computeVertexNormals();
+
+  const lobeTopGeo = new SphereGeometry(0.145, 28, 20);
+  const lobeSideGeo = new SphereGeometry(0.125, 28, 20);
+  const coreGeo = new SphereGeometry(0.115, 24, 18);
+
+  for (const side of [-1, 1] as const) {
+    const puff = new Group();
+    puff.name = side < 0 ? "steam-left" : "steam-right";
+    // Tres lóbulos esféricos nítidos en trébol (silueta de nube de vapor exacta a `enojado.jpeg`)
+    const topLobe = mesh(lobeTopGeo, mat, [-0.02, 0.255, 0], [1.0, 1.0, 0.88]);
+    const outerLobe = mesh(lobeSideGeo, mat, [-0.155, 0.095, 0], [1.0, 1.0, 0.88]);
+    const innerLobe = mesh(lobeSideGeo, mat, [0.135, 0.135, 0], [1.0, 1.0, 0.88]);
+    const core = mesh(coreGeo, mat, [-0.01, 0.125, 0], [1.0, 1.0, 0.85]);
+    const tail = new Mesh(tailGeo, mat);
+    puff.add(topLobe, outerLobe, innerLobe, core, tail);
+    puff.position.set(side < 0 ? -0.72 : 0.78, 1.12, 0.03);
+    puff.rotation.z = side < 0 ? 0.12 : -0.12;
+    if (side > 0) puff.scale.x = -1;
+    puff.visible = false;
+    group.add(puff);
+    puffs.push(puff);
+    puff.traverse((o) => {
+      if (o instanceof Mesh) meshes.push(o);
+    });
+  }
+  return { group, puffs, meshes };
+}
+
+/** Signo de interrogación 3D dorado brillante + dos rayitas curvas sobre la cadera derecha (`duda.jpeg`). */
+function buildQuestionMark() {
+  const mat = luminousGoldShaderMaterial(0xfff37a, 0xee960c);
+  const group = new Group();
+  group.name = "doubt-question";
+  const hook = softTube(
+    [
+      [-0.155, 0.22, 0],
+      [-0.13, 0.355, 0],
+      [0.015, 0.425, 0],
+      [0.165, 0.355, 0],
+      [0.185, 0.215, 0],
+      [0.095, 0.095, 0],
+      [0.0, 0.01, 0],
+      [0.0, -0.09, 0],
+    ],
+    0.068,
+    mat,
+  );
+  const dot = mesh(new SphereGeometry(0.074, 24, 18), mat, [0, -0.275, 0]);
+  group.add(hook, dot);
+  group.position.set(1.22, 1.06, 0.04);
+  group.rotation.z = -0.22;
+  group.visible = false;
+
+  const meshes: Mesh[] = [];
+  group.traverse((o) => {
+    if (o instanceof Mesh) meshes.push(o);
+  });
+
+  // Dos rayitas curvas doradas de énfasis en el hueco del codo derecho (como en `duda.jpeg`)
+  const hipLines = new Group();
+  hipLines.name = "doubt-hip-lines";
+  const lineMat = luminousGoldShaderMaterial(0xffd84a, 0xe07b04);
+  hipLines.add(
+    softTube(
+      [
+        [0.0, 0.075, 0],
+        [0.065, 0.04, 0.01],
+        [0.11, -0.025, 0],
+      ],
+      0.016,
+      lineMat,
+    ),
+  );
+  hipLines.add(
+    softTube(
+      [
+        [0.055, 0.13, 0],
+        [0.13, 0.085, 0.01],
+        [0.175, 0.015, 0],
+      ],
+      0.016,
+      lineMat,
+    ),
+  );
+  hipLines.position.set(0.68, -1.32, 0.36);
+  hipLines.visible = false;
+
+  return { group, meshes, hipLines };
+}
+
 // ───────────────────────── cuerpo ─────────────────────────
 
 function graphiteMaterial(
@@ -953,6 +1279,7 @@ function graphiteMaterial(
   topRing = false,
   shoeWarm = false,
   glow?: { value: number },
+  anger?: { value: number },
 ) {
   const gray = new Color(topRing ? 0x5c5358 : shoeWarm ? 0x50494e : 0x564e53);
   const luminance = gray.r * 0.2126 + gray.g * 0.7152 + gray.b * 0.0722;
@@ -963,12 +1290,15 @@ function graphiteMaterial(
     shader.uniforms.uTopRing = { value: topRing ? 1 : 0 };
     shader.uniforms.uShoeWarm = { value: shoeWarm ? 1 : 0 };
     shader.uniforms.uGlow = glow ?? { value: 1 };
+    shader.uniforms.uAnger = anger ?? { value: 0 };
     // Paleta pizarra-satinada limpia y rebotes cálidos medidos en las referencias
     shader.uniforms.uBand1 = { value: new Color(0x72696e) };
     shader.uniforms.uBand2 = { value: new Color(0x685f64) };
     shader.uniforms.uBand3 = { value: new Color(0x5e565b) };
     shader.uniforms.uLeftAmber = { value: new Color(0xca803e) };
     shader.uniforms.uRightAmber = { value: new Color(0xae8169) };
+    shader.uniforms.uLeftRed = { value: new Color(0xd85538) };
+    shader.uniforms.uRightRed = { value: new Color(0xbc5a48) };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying float vGraphiteHeight; varying vec3 vLocalN; varying vec3 vLocalP;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGraphiteHeight = position.y; vLocalN = normal; vLocalP = position;");
@@ -981,11 +1311,14 @@ function graphiteMaterial(
         uniform float uTopRing;
         uniform float uShoeWarm;
         uniform float uGlow;
+        uniform float uAnger;
         uniform vec3 uBand1;
         uniform vec3 uBand2;
         uniform vec3 uBand3;
         uniform vec3 uLeftAmber;
         uniform vec3 uRightAmber;
+        uniform vec3 uLeftRed;
+        uniform vec3 uRightRed;
         varying float vGraphiteHeight;
         varying vec3 vLocalN;
         varying vec3 vLocalP;`,
@@ -998,6 +1331,9 @@ function graphiteMaterial(
         vec3 V = normalize(vViewPosition);
         float edge = 1.0 - max(0.0, dot(normal, V));
         float glowK = clamp(uGlow, 0.7, 1.3);
+        float angK = clamp(uAnger, 0.0, 1.0);
+        vec3 leftBounce = mix(uLeftAmber, uLeftRed, angK);
+        vec3 rightBounce = mix(uRightAmber, uRightRed, angK);
         if (uTopRing > 0.5) {
           // Rosca pizarra mate-satinada: bandas limpias, surcos suaves y rebote cálido del foco
           vec3 bCol = mix(uBand3, uBand2, smoothstep(-1.785, -1.755, vGraphiteHeight));
@@ -1016,18 +1352,18 @@ function graphiteMaterial(
           float underCup = smoothstep(-1.86, -2.08, vGraphiteHeight);
           graphite *= mix(1.0, 0.78, underCup);
 
-          // Rebote cálido cobrizo-ámbar en la curvatura izquierda de las tres bandas
+          // Rebote cálido cobrizo-ámbar (o rojizo en enojado) en la curvatura izquierda de las tres bandas
           float leftFace = smoothstep(-0.12, 0.82, dot(normalize(vLocalN), normalize(vec3(-0.88, 0.36, 0.30))));
           float leftRim = smoothstep(0.12, 0.76, edge) * leftFace * (1.0 - underCup * 0.65);
           // Borde derecho cálido envolvente (como en biebenida/celebrando/pensando)
           float rightFace = smoothstep(0.15, 0.85, dot(normalize(vLocalN), normalize(vec3(0.92, 0.24, 0.25))));
           float rightRim = smoothstep(0.32, 0.88, edge) * rightFace * (1.0 - underCup * 0.65);
-          // Baño dorado cálido sobre el labio superior justo bajo el vidrio
+          // Baño dorado/coral cálido sobre el labio superior justo bajo el vidrio
           float topLip = smoothstep(-1.50, -1.37, vGraphiteHeight) * smoothstep(0.12, 0.88, normalize(vLocalN).y);
 
-          outgoingLight = mix(graphite, uLeftAmber * (0.72 + 0.36 * ridgeContrast), clamp(leftRim * 0.58 * glowK, 0.0, 0.64));
-          outgoingLight = mix(outgoingLight, uRightAmber * (0.70 + 0.34 * ridgeContrast), clamp(rightRim * 0.44 * glowK, 0.0, 0.48));
-          outgoingLight += uLeftAmber * topLip * 0.34 * glowK;
+          outgoingLight = mix(graphite, leftBounce * (0.72 + 0.36 * ridgeContrast), clamp(leftRim * 0.58 * glowK, 0.0, 0.64));
+          outgoingLight = mix(outgoingLight, rightBounce * (0.70 + 0.34 * ridgeContrast), clamp(rightRim * 0.44 * glowK, 0.0, 0.48));
+          outgoingLight += leftBounce * topLip * 0.34 * glowK;
         } else if (uShoeWarm > 0.5) {
           // Zapatos: grafito-pizarra mate-satinado suave con rebote superior y suela limpia
           float deepShade = pow(clamp(shade * 1.12, 0.14, 1.12), 1.18);
@@ -1039,7 +1375,7 @@ function graphiteMaterial(
           graphite += vec3(0.86, 0.81, 0.83) * shoeSpec;
           // Sutil rebote ámbar superior desde el foco
           float topBounce = smoothstep(0.28, 0.90, dot(ln, normalize(vec3(-0.35, 0.88, 0.32))));
-          graphite += topBounce * vec3(0.048, 0.028, 0.010) * glowK;
+          graphite += topBounce * mix(vec3(0.048, 0.028, 0.010), vec3(0.056, 0.020, 0.014), angK) * glowK;
           // Definición sutil en la suela plana y bisel inferior (para celebrando y descansando)
           float soleMask = smoothstep(-0.55, -0.92, ln.y);
           float soleEdge = smoothstep(0.55, 0.95, length(vLocalP.xz));
@@ -1051,7 +1387,7 @@ function graphiteMaterial(
           float contour = smoothstep(0.64, 0.98, edge) * 0.018;
           outgoingLight = graphite + vec3(contour * 1.0, contour * 0.88, contour * 0.82);
         } else {
-          // Brazos y piernas: grafito satinado más rico con rebote dorado hacia el foco
+          // Brazos y piernas: grafito satinado más rico con rebote cálido hacia el foco
           float limbShade = pow(clamp(shade * 1.08, 0.10, 1.15), 1.24);
           vec3 graphite = baseTint * (0.05 + limbShade * 0.54);
           vec3 limbH = normalize(normalize(vec3(-0.32, 0.72, 0.62)) + V);
@@ -1060,7 +1396,7 @@ function graphiteMaterial(
           // Rebote cálido del vidrio en el borde iluminado
           float warmDir = smoothstep(-0.05, 0.82, dot(normal, normalize(vec3(-0.62, 0.72, 0.30))));
           float amber = uWarmEdge * smoothstep(0.26, 0.84, edge) * warmDir * glowK;
-          outgoingLight = graphite + uLeftAmber * amber * 0.58;
+          outgoingLight = graphite + leftBounce * amber * 0.58;
           float contour = smoothstep(0.58, 0.98, edge) * smoothstep(0.32, 0.92, abs(normal.x));
           outgoingLight += contour * vec3(.026, .020, .018);
         }
@@ -1071,7 +1407,7 @@ function graphiteMaterial(
   return material;
 }
 
-function buildBase(glow: { value: number }) {
+function buildBase(glow: { value: number }, anger: { value: number }) {
   // Divisiones exactas en Y = 1.165 (wy = -1.563) y Y = 1.26 (wy = -1.772); cúpula inferior más estrecha hasta Y = 1.405 (wy = -2.091)
   const profile: [number, number][] = [
     // Cúpula inferior más estrecha hasta wy = -2.091 (Y = 1.405)
@@ -1106,7 +1442,7 @@ function buildBase(glow: { value: number }) {
     [0.32, -1.371],
     [0, -1.371],
   ];
-  const screw = mesh(lathe(profile, 160, 260), graphiteMaterial(0.46, 0.24, true, false, glow));
+  const screw = mesh(lathe(profile, 160, 260), graphiteMaterial(0.46, 0.24, true, false, glow, anger));
   screw.name = "screw";
   screw.scale.set(1.01, 1.0, 1.01);
   screw.position.set(SOCKET_X, 0, 0);
@@ -1231,8 +1567,8 @@ type ArmRig = {
 const ARM_RADIUS_L = 0.090;
 const ARM_RADIUS_R = 0.082;
 
-function buildArms(glow: { value: number }) {
-  const arm = graphiteMaterial(0.54, 0.28, false, false, glow);
+function buildArms(glow: { value: number }, anger: { value: number }) {
+  const arm = graphiteMaterial(0.54, 0.28, false, false, glow, anger);
   const skin = gloveMaterial();
   const rigs: ArmRig[] = [];
   const group = new Group();
@@ -1458,11 +1794,11 @@ type LegRig = {
 // Piernas más rectas y grosor 0.09 (radio 0.099) de Y 1.39 a 1.52 (Fase 5); zapatos mantienen posición exacta
 const LEG_RADIUS = 0.099;
 
-function buildLegs(glow: { value: number }) {
+function buildLegs(glow: { value: number }, anger: { value: number }) {
   const g = new Group();
   g.name = "legs-and-shoes";
-  const legMat = graphiteMaterial(0.54, 0.22, false, false, glow);
-  const shoeMat = graphiteMaterial(0.50, 0.24, false, true, glow);
+  const legMat = graphiteMaterial(0.54, 0.22, false, false, glow, anger);
+  const shoeMat = graphiteMaterial(0.50, 0.24, false, true, glow, anger);
   // Zapato: domo redondeado con base plana definida y bisel sutil en la suela
   const foot = lathe(
     [
@@ -1523,7 +1859,14 @@ void main() {
 // ───────────────────────── escena y poses ─────────────────────────
 
 export type MascotHandle = { dispose: () => void; setEstado: (estado: MascotState) => void };
-export type MascotOptions = { animated?: boolean; controls?: boolean; initial?: MascotState };
+export type MascotOptions = {
+  animated?: boolean;
+  controls?: boolean;
+  initial?: MascotState;
+  transparent?: boolean;
+  compact?: boolean;
+  isPaused?: () => boolean;
+};
 
 type Pose = {
   // Postura general
@@ -1565,12 +1908,17 @@ type Pose = {
   footL: V3;
   footRotL: V3;
   kneeL: V3;
-  // Rayos, puntos de descanso e iluminación
+  // Rayos, puntos de descanso, accesorios expresivos e iluminación
   ray: number;
   dots: number;
+  star: number;
+  steam: number;
+  tear: number;
+  question: number;
+  anger: number;
   glow: number;
   light: number;
-  // Cara: mirada, párpados, cejas, sonrisa/boca abierta
+  // Cara: mirada, párpados, cejas, sonrisa/ceño/boca abierta
   lookX: number;
   lookY: number;
   browLy: number;
@@ -1578,9 +1926,12 @@ type Pose = {
   browLr: number;
   browRr: number;
   lid: number;
+  lidTilt: number;
   mouth: number;
+  frown: number;
   smileScale: number;
   smileTilt: number;
+  smileY: number;
   talk: number;
   // Vida y movimiento secundario
   breath: number;
@@ -1589,6 +1940,7 @@ type Pose = {
   pulse: number;
   fidget: number;
   thinkTap: number;
+  shake: number;
 };
 
 const REPOSO: Pose = {
@@ -1629,6 +1981,11 @@ const REPOSO: Pose = {
   kneeL: [0, 0, 0.01],
   ray: 1,
   dots: 0,
+  star: 0,
+  steam: 0,
+  tear: 0,
+  question: 0,
+  anger: 0,
   glow: 1,
   light: 2.5,
   lookX: 0,
@@ -1638,9 +1995,12 @@ const REPOSO: Pose = {
   browLr: 0,
   browRr: 0,
   lid: 0,
+  lidTilt: 0,
   mouth: 0,
+  frown: 0,
   smileScale: 1,
   smileTilt: 0,
+  smileY: 0,
   talk: 0,
   breath: 1,
   sway: 0.35,
@@ -1648,6 +2008,7 @@ const REPOSO: Pose = {
   pulse: 0,
   fidget: 0,
   thinkTap: 0,
+  shake: 0,
 };
 
 const POSES: Record<MascotState, Pose> = {
@@ -1838,7 +2199,7 @@ const POSES: Record<MascotState, Pose> = {
     yaw: 0.035,
     bendR: 0.72,
     bendL: 0.54,
-    wristR: [0.43, -0.87, 0.86],
+    wristR: [0.39, -0.84, 0.88],
     poleR: [0.76, -0.86, 0.16],
     palmR: [-0.14, 0.05, 1],
     aimR: [-0.08, 0.99, 0.12],
@@ -1850,7 +2211,7 @@ const POSES: Record<MascotState, Pose> = {
     waveR: [0.012, 0.022, 0.01],
     freqR: 2.2,
     wristL: [-0.76, -1.65, 0.16],
-    poleL: [-0.88, 0.06, -0.10],
+    poleL: [-0.85, -0.15, -0.10],
     palmL: [0.16, 0, 1],
     aimL: [0.06, -1, 0.06],
     aimWeightL: 0.9,
@@ -1862,16 +2223,207 @@ const POSES: Record<MascotState, Pose> = {
     ray: 0.94,
     glow: 0.95,
     flicker: 1,
-    lookX: 0.31,
-    lookY: 0.33,
-    browLy: -0.075,
-    browLr: 0.20,
-    browRy: 0.095,
+    lookX: 0.32,
+    lookY: 0.36,
+    browLy: -0.085,
+    browLr: 0.12,
+    browRy: 0.10,
     browRr: -0.02,
     smileScale: 0.84,
     smileTilt: 0.15,
     sway: 0.45,
     thinkTap: 1,
+  },
+
+  // 6. feliz (feliz.jpeg): manos en la cintura con codos simétricos, sonrisa amplia y estrellita sobre el rayo central.
+  feliz: {
+    ...REPOSO,
+    tiltZ: -0.008,
+    yaw: 0.035,
+    bendR: 0.70,
+    bendL: 0.70,
+    wristR: [0.80, -1.56, 0.20],
+    poleR: [1.0, 0.16, -0.06],
+    palmR: [-0.22, 0.12, 1],
+    aimR: [-0.88, -0.34, 0.28],
+    aimWeightR: 0.94,
+    rollR: 0.08,
+    mirrorR: -1,
+    handScaleR: 1.28,
+    handR: "rest",
+    waveR: [0.01, 0.018, 0],
+    freqR: 2.4,
+    wristL: [-0.71, -1.56, 0.20],
+    poleL: [-1.0, 0.16, -0.06],
+    palmL: [0.22, 0.12, 1],
+    aimL: [0.88, -0.34, 0.28],
+    aimWeightL: 0.94,
+    rollL: -0.08,
+    mirrorL: 1,
+    handScaleL: 1.28,
+    handL: "rest",
+    waveL: [-0.01, 0.018, 0],
+    freqL: 2.4,
+    ray: 1.04,
+    star: 1,
+    glow: 1.12,
+    light: 2.85,
+    pulse: 0.55,
+    lookX: 0,
+    lookY: 0.02,
+    browLy: 0.045,
+    browRy: 0.045,
+    browLr: -0.04,
+    browRr: 0.04,
+    smileScale: 1.26,
+    smileTilt: -0.08,
+    smileY: -0.015,
+    breath: 1.35,
+    sway: 0.42,
+  },
+
+  // 7. enojado (enojado.jpeg): vidrio rojo encendido, dos nubes de vapor, cejas en V, boca en ceño y puños en la cintura.
+  enojado: {
+    ...REPOSO,
+    tiltZ: 0,
+    lean: 0.03,
+    yaw: 0.02,
+    bendR: 0.72,
+    bendL: 0.72,
+    wristR: [0.80, -1.55, 0.24],
+    poleR: [1.0, 0.26, -0.04],
+    palmR: [0.24, 0.12, 1],
+    aimR: [-0.90, -0.22, 0.26],
+    aimWeightR: 0.94,
+    rollR: 0.22,
+    mirrorR: -1,
+    handScaleR: 1.30,
+    handR: "celebrate",
+    waveR: [0.012, 0.014, 0],
+    freqR: 7.5,
+    wristL: [-0.71, -1.55, 0.24],
+    poleL: [-1.0, 0.26, -0.04],
+    palmL: [-0.24, 0.12, 1],
+    aimL: [0.90, -0.22, 0.26],
+    aimWeightL: 0.94,
+    rollL: -0.22,
+    mirrorL: 1,
+    handScaleL: 1.30,
+    handL: "celebrate",
+    waveL: [-0.012, 0.014, 0],
+    freqL: 7.5,
+    ray: 0,
+    steam: 1,
+    anger: 1,
+    glow: 1.16,
+    light: 3.1,
+    pulse: 0.65,
+    lookX: 0,
+    lookY: 0.02,
+    browLy: -0.175,
+    browRy: -0.185,
+    browLr: -0.82,
+    browRr: 0.64,
+    lid: 0.22,
+    lidTilt: -0.36,
+    frown: 1,
+    smileScale: 0.01,
+    breath: 1.75,
+    sway: 0.12,
+    shake: 1,
+  },
+
+  // 8. triste (triste.jpeg): párpados caídos inclinados, cejas preocupadas, lágrima celeste y manos abrazadas al pecho.
+  triste: {
+    ...REPOSO,
+    tiltZ: 0.032,
+    lean: 0.035,
+    yaw: 0.02,
+    bendR: 0.68,
+    bendL: 0.68,
+    wristR: [0.21, -1.24, 0.78],
+    poleR: [0.95, -0.82, 0.04],
+    palmR: [-0.12, 0.10, 1],
+    aimR: [-0.48, 0.86, 0.12],
+    aimWeightR: 0.95,
+    mirrorR: 1,
+    handScaleR: 1.30,
+    handR: "clasp",
+    waveR: [-0.008, 0.012, 0.004],
+    freqR: 1.8,
+    wristL: [-0.16, -1.20, 0.84],
+    poleL: [-0.95, -0.82, 0.06],
+    palmL: [0.12, 0.10, 1],
+    aimL: [0.54, 0.82, 0.12],
+    aimWeightL: 0.95,
+    mirrorL: -1,
+    handScaleL: 1.30,
+    handL: "clasp",
+    waveL: [0.008, 0.012, 0.004],
+    freqL: 1.8,
+    ray: 0.92,
+    tear: 1,
+    glow: 0.90,
+    light: 2.1,
+    lookX: 0.02,
+    lookY: -0.10,
+    browLy: -0.055,
+    browRy: -0.075,
+    browLr: 0.30,
+    browRr: -0.34,
+    lid: 0.37,
+    lidTilt: 0.28,
+    smileScale: 0.56,
+    smileTilt: 0.04,
+    smileY: 0.03,
+    breath: 1.65,
+    sway: 0.22,
+  },
+
+  // 9. duda (duda.jpeg): mirada arriba-derecha hacia el signo `?`, brazo izquierdo relajado y mano derecha en la cintura.
+  duda: {
+    ...REPOSO,
+    tiltZ: 0.042,
+    lean: 0.01,
+    yaw: 0.04,
+    bendR: 0.70,
+    bendL: 0.54,
+    wristR: [0.78, -1.56, 0.24],
+    poleR: [1.0, 0.18, -0.05],
+    palmR: [-0.22, 0.12, 1],
+    aimR: [-0.88, -0.24, 0.28],
+    aimWeightR: 0.94,
+    rollR: 0.08,
+    mirrorR: -1,
+    handScaleR: 1.28,
+    handR: "rest",
+    waveR: [0.01, 0.018, 0],
+    freqR: 2.2,
+    wristL: [-0.76, -1.66, 0.16],
+    poleL: [-0.90, 0.06, -0.10],
+    palmL: [0.16, 0, 1],
+    aimL: [0.06, -1, 0.06],
+    aimWeightL: 0.90,
+    mirrorL: 1,
+    handScaleL: 1.32,
+    handL: "fist",
+    waveL: [-0.01, 0.015, 0],
+    freqL: 1.6,
+    ray: 1.0,
+    question: 1,
+    glow: 1.04,
+    light: 2.55,
+    lookX: 0.36,
+    lookY: 0.22,
+    browLy: 0.01,
+    browLr: 0.02,
+    browRy: 0.03,
+    browRr: -0.28,
+    smileScale: 0.78,
+    smileTilt: 0.22,
+    smileY: 0.01,
+    breath: 1.15,
+    sway: 0.42,
   },
 };
 
@@ -1897,18 +2449,26 @@ function makeRuntimePose(pose: Pose): RuntimePose {
 }
 
 export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, options: MascotOptions = {}): MascotHandle {
-  const { animated = false, controls: withControls = false, initial = "bienvenida" } = options;
+  const {
+    animated = false,
+    controls: withControls = false,
+    initial = "bienvenida",
+    transparent = false,
+    compact = false,
+    isPaused = () => document.documentElement.dataset.motion === "paused",
+  } = options;
   // stencil: true es imprescindible para enmascarar el filamento dentro del vidrio visible
-  const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: transparent, stencil: true });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !compact;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = EXPOSURE;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  if (transparent) renderer.setClearColor(0x000000, 0);
 
   const scene = new Scene();
-  const background = new Color(BG);
+  const background = transparent ? null : new Color(BG);
   scene.background = background;
   const pmrem = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
@@ -1918,8 +2478,13 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
   scene.environmentIntensity = 0.25;
 
   const camera = new PerspectiveCamera(23, 1, 0.1, 60);
-  camera.position.set(0.175, -0.39, 12);
-  camera.lookAt(0.175, -0.39, 0);
+  if (compact) {
+    camera.position.set(0.08, -0.32, 10.6);
+    camera.lookAt(0.08, -0.32, 0);
+  } else {
+    camera.position.set(0.175, -0.39, 12);
+    camera.lookAt(0.175, -0.39, 0);
+  }
 
   scene.add(new HemisphereLight(0xfff6e5, 0x483b42, 1.05));
   const key = new DirectionalLight(0xfff2dd, 2.35);
@@ -1934,8 +2499,9 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
   scene.add(rimLow);
 
   const glow = { value: 1 };
+  const anger = { value: 0 };
   const sharedGlassGeo = glassGeometry();
-  const glass = mesh(sharedGlassGeo, glassMaterial(glow));
+  const glass = mesh(sharedGlassGeo, glassMaterial(glow, anger));
   glass.name = "glass";
   glass.renderOrder = 0;
 
@@ -2031,11 +2597,14 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
     ),
   );
 
-  const { face, eyeUniforms, lidArcs, brows, smile, mouth } = buildFace();
-  const { filament, disc, wireMeshes, innerRings } = buildFilament();
+  const { face, eyeUniforms, lidArcs, brows, smile, mouth, frown, tear } = buildFace();
+  const { filament, disc, wireMeshes, innerRings, loopAuraMat, discMat, innerRingMats } = buildFilament(anger);
   filament.position.set(SOCKET_X, -0.035, 0);
-  const arms = buildArms(glow);
+  const arms = buildArms(glow, anger);
   const { rays, list: rayList } = buildRays();
+  const happyStar = buildHappyStar();
+  const steam = buildSteamPuffs();
+  const question = buildQuestionMark();
 
   const bulbLight = new PointLight(0xffb42e, 1.75, 2.8, 1.8);
   bulbLight.position.set(0, -0.95, 0.35);
@@ -2058,7 +2627,23 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
   const PIVOT_Y = -2.05;
   const upper = new Group();
   upper.position.y = -PIVOT_Y;
-  upper.add(glass, glassStencilMask, outer, highlights, face, filament, bulbLight, buildBase(glow), arms.group, rays, ...dots);
+  upper.add(
+    glass,
+    glassStencilMask,
+    outer,
+    highlights,
+    face,
+    filament,
+    bulbLight,
+    buildBase(glow, anger),
+    arms.group,
+    rays,
+    happyStar,
+    steam.group,
+    question.group,
+    question.hipLines,
+    ...dots,
+  );
 
   const tilt = new Group();
   tilt.position.y = PIVOT_Y;
@@ -2066,7 +2651,7 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
 
   const body = new Group();
   body.name = "mascot";
-  const legRig = buildLegs(glow);
+  const legRig = buildLegs(glow, anger);
   body.add(tilt, legRig.group);
 
   const root = new Group();
@@ -2087,10 +2672,12 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
     [0, -2.66, -0.2],
   );
   floor.name = "contact-shadow";
+  floor.visible = !transparent;
   scene.add(floor);
 
-  // Halo cálido muy limpio y nítido concentrado en el filamento y base (sin niebla alrededor de rayos)
+  // Halo cálido muy limpio y nítido concentrado en el filamento y base (en modo compacto se omite bloom para preservar alfa y rendimiento)
   const renderScene = new RenderPass(scene, camera);
+  renderScene.clearAlpha = transparent ? 0 : 1;
   const bloomPass = new UnrealBloomPass(new Vector2(256, 256), 0.15, 0.14, 0.44);
   bloomPass.compositeMaterial.uniforms.bloomFactors.value = [1, 0.38, 0.12, 0.02, 0];
   const bloomTarget = new WebGLRenderTarget(1, 1, {
@@ -2117,19 +2704,20 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
 
   const sceneTarget = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
-    samples: 4,
+    samples: compact ? 2 : 4,
     stencilBuffer: true,
   });
   const finalComposer = new EffectComposer(renderer, sceneTarget);
   finalComposer.addPass(renderScene);
-  finalComposer.addPass(mixPass);
+  if (!compact) finalComposer.addPass(mixPass);
   finalComposer.addPass(new OutputPass());
 
   const darkMaterial = new MeshBasicMaterial({ color: 0x000000 });
-  // Aura cálida muy discreta en el contorno del vidrio (como referencia-foco sobre fondo oscuro)
+  // Aura cálida muy discreta en el contorno del vidrio (dorada en reposo, coral-roja en enojado)
   const glassAuraGlow = new ShaderMaterial({
     transparent: false,
     toneMapped: false,
+    uniforms: { uAnger: anger },
     vertexShader: `
       varying vec3 vN;
       varying vec3 vV;
@@ -2140,16 +2728,26 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
+      uniform float uAnger;
       varying vec3 vN;
       varying vec3 vV;
       void main() {
         float rim = pow(1.0 - clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.6);
-        vec3 col = vec3(1.0, 0.62, 0.08) * (0.015 + 0.26 * rim);
+        vec3 baseAura = mix(vec3(1.0, 0.62, 0.08), vec3(1.0, 0.28, 0.18), clamp(uAnger, 0.0, 1.0));
+        vec3 col = baseAura * (0.015 + 0.26 * rim);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
   const rayGlow = new MeshBasicMaterial({
     color: new Color(0xffcc28).multiplyScalar(0.32),
+    toneMapped: false,
+  });
+  const steamGlow = new MeshBasicMaterial({
+    color: new Color(0xff4c42).multiplyScalar(0.46),
+    toneMapped: false,
+  });
+  const questionGlow = new MeshBasicMaterial({
+    color: new Color(0xffda42).multiplyScalar(0.56),
     toneMapped: false,
   });
   const wireGlow = new MeshBasicMaterial({
@@ -2166,6 +2764,9 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
   const bloomSources = new Map<Mesh, Material>();
   bloomSources.set(glass, glassAuraGlow);
   for (const ray of rayList) bloomSources.set(ray, rayGlow);
+  bloomSources.set(happyStar, rayGlow);
+  for (const m of steam.meshes) bloomSources.set(m, steamGlow);
+  for (const m of question.meshes) bloomSources.set(m, questionGlow);
   for (const dot of dots) bloomSources.set(dot, rayGlow);
   for (const wireMesh of wireMeshes) bloomSources.set(wireMesh, wireGlow);
   bloomSources.set(disc, discGlow);
@@ -2307,11 +2908,28 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
   let time = 0;
   let needsApply = true;
 
+  const browBaseX = brows.map((brow) => brow.position.x);
   const browBaseY = brows.map((brow) => brow.position.y);
+  const browBaseZ = brows.map((brow) => brow.position.z);
   const browBaseR = brows.map((brow) => brow.rotation.z);
+  const smileBaseY = smile.position.y;
+  const tearBaseY = tear.position.y;
+  const starBaseY = happyStar.position.y;
+  const questionBaseY = question.group.position.y;
+  const steamBaseY = steam.puffs.map((p) => p.position.y);
   const rayBase = rayList.map((ray) => ray.scale.clone());
   const rayBaseY = rayList.map((ray) => ray.position.y);
   const baseLight = bulbLight.intensity;
+  const bulbGoldColor = new Color(0xffb42e);
+  const bulbRedColor = new Color(0xff3c1e);
+  const wireGoldGlow = new Color(0xffe670).multiplyScalar(1.18);
+  const wireRedGlow = new Color(0xff8c66).multiplyScalar(1.18);
+  const auraGoldTint = new Color(0xffffff);
+  const auraRedTint = new Color(0xff8466);
+  const discGoldTint = new Color(0xffffff);
+  const discRedTint = new Color(0xff9c7c);
+  const discGlowGold = new Color(0xffffff).multiplyScalar(1.05);
+  const discGlowRed = new Color(0xff8866).multiplyScalar(1.05);
   const damp = (k: number, dt: number) => 1 - Math.exp(-k * dt);
 
   const tmpHip = new Vector3();
@@ -2331,7 +2949,17 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
       if (typeof from === "number" && typeof to === "number") {
         const diff = to - from;
         if (Math.abs(diff) > 1e-4) {
-          const step = key === "ray" || key === "dots" || key === "mouth" ? fHand : f;
+          const step =
+            key === "ray" ||
+            key === "dots" ||
+            key === "star" ||
+            key === "steam" ||
+            key === "tear" ||
+            key === "question" ||
+            key === "mouth" ||
+            key === "frown"
+              ? fHand
+              : f;
           (current[key] as number) = Math.abs(diff) < 8e-4 ? to : from + diff * step;
           moved = true;
         }
@@ -2386,6 +3014,7 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
     root.position.y = c.sit * 0.22;
     floor.position.y = -2.66 + c.sit * 0.14;
     // Al sentarse (`descansando`), la base de la rosca baja hasta casi apoyarse en el suelo
+    tilt.position.x = c.shake * live * Math.sin(t * 28.0) * 0.012;
     tilt.position.y = PIVOT_Y - c.sit * 0.44;
     tilt.scale.set(1 + squash * 0.62 - breath * 0.45, 1 - squash + breath, 1 + squash * 0.25);
     tilt.rotation.z =
@@ -2468,7 +3097,7 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
       rig.leg.geometry = new TubeGeometry(legCurve, 20, LEG_RADIUS, 14, false);
     }
 
-    // Rayos o 3 puntos de descanso en arco, y brillo interior vivo
+    // Rayos, puntos de descanso, estrella feliz, vapor de enojo y signo `?`
     const pulse = Math.sin(t * 5.2) * 0.5 + 0.5;
     rayList.forEach((ray, i) => {
       const k = Math.max(c.ray, 0) * (1 + c.pulse * pulse * live * 0.18 * (1 + i * 0.08) + breath * 1.8);
@@ -2488,11 +3117,49 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
       }
     });
 
+    happyStar.visible = c.star > 0.12;
+    if (happyStar.visible) {
+      const starPulse = 1 + Math.sin(t * 4.6) * 0.12 * live;
+      happyStar.scale.setScalar(Math.max(c.star, 0.001) * starPulse);
+      happyStar.position.y = starBaseY + Math.sin(t * 2.4) * 0.03 * live;
+    }
+
+    steam.puffs.forEach((puff, i) => {
+      const k = Math.max(c.steam, 0);
+      puff.visible = k > 0.12;
+      if (puff.visible) {
+        const puffWave = Math.sin(t * 5.6 + i * 1.35);
+        const s = Math.max(k, 0.001) * (1 + puffWave * 0.10 * live);
+        puff.scale.set(i === 1 ? -s : s, s, s);
+        puff.position.y = steamBaseY[i] + (puffWave * 0.5 + 0.5) * 0.045 * live * k;
+      }
+    });
+
+    question.group.visible = c.question > 0.12;
+    question.hipLines.visible = c.question > 0.18;
+    if (question.group.visible) {
+      const qScale = Math.max(c.question, 0.001) * 1.12 * (1 + Math.sin(t * 3.1) * 0.05 * live);
+      question.group.scale.setScalar(qScale);
+      question.group.position.y = questionBaseY + Math.sin(t * 2.4) * 0.045 * live;
+      question.group.rotation.z = -0.22 + Math.sin(t * 1.9) * 0.07 * live;
+    }
+    if (question.hipLines.visible) {
+      const hlScale = Math.max(c.question, 0.001) * (1 + Math.sin(t * 5.4) * 0.10 * live);
+      question.hipLines.scale.setScalar(hlScale);
+    }
+
     const flick = c.flicker * live * (Math.sin(t * 11.5) * Math.sin(t * 4.7) * 0.16);
     glow.value = Math.max(0.25, c.glow + flick + c.pulse * pulse * live * 0.22 + breath * 1.5);
+    anger.value = MathUtils.clamp(c.anger, 0, 1);
     bulbLight.intensity = baseLight * (c.light / 2.5) * (1 + flick);
+    bulbLight.color.copy(bulbGoldColor).lerp(bulbRedColor, anger.value);
+    wireGlow.color.copy(wireGoldGlow).lerp(wireRedGlow, anger.value);
+    loopAuraMat.color.copy(auraGoldTint).lerp(auraRedTint, anger.value);
+    discMat.color.copy(discGoldTint).lerp(discRedTint, anger.value);
+    discGlow.color.copy(discGlowGold).lerp(discGlowRed, anger.value);
+    for (const r of innerRingMats) r.mat.color.copy(r.gold).lerp(r.red, anger.value);
 
-    // Cara: parpadeo natural con párpados 3D, mirada recortada en el ojo, cejas y sonrisa/boca D
+    // Cara: parpadeo natural con párpados 3D, mirada recortada en el ojo, cejas, sonrisa/ceño/boca D y lágrima
     const blinkCycle = c.sit > 0.5 ? 4.8 : 3.5;
     const phase = still ? blinkCycle : t % blinkCycle;
     const blinkDur = c.sit > 0.5 ? 0.22 : 0.14;
@@ -2506,6 +3173,8 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
     eyeUniforms.forEach((u, i) => {
       u.uLook.value.set(c.lookX + driftX, c.lookY + driftY);
       u.uLid.value = totalLid;
+      u.uLidTilt.value = c.lidTilt;
+      u.uAnger.value = anger.value;
       lidArcs[i].visible = totalLid < 0.14;
     });
 
@@ -2513,8 +3182,12 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
     const browR = [c.browLr, c.browRr];
     const browBounce = c.jump * live * airSin * 0.025 + c.fidget * live * Math.sin(t * 2.2) * 0.008;
     brows.forEach((brow, i) => {
+      const inward = i === 0 ? 0.085 : -0.085;
+      brow.position.x = browBaseX[i] + inward * anger.value;
       brow.position.y = browBaseY[i] + browY[i] + browBounce + (i === 1 ? c.thinkTap * live * Math.sin(t * 1.3) * 0.012 : 0);
+      brow.position.z = browBaseZ[i] + 0.065 * anger.value;
       brow.rotation.z = browBaseR[i] + browR[i];
+      brow.scale.set(1 + 0.20 * anger.value, 1 + 0.22 * anger.value, 1 + 0.15 * anger.value);
     });
 
     const open = MathUtils.clamp(
@@ -2522,11 +3195,22 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
       0,
       1,
     );
-    smile.visible = open < 0.22;
-    mouth.visible = open >= 0.22;
+    const isFrown = c.frown >= 0.45;
+    smile.visible = !isFrown && open < 0.22;
+    mouth.visible = !isFrown && open >= 0.22;
+    frown.visible = isFrown;
     smile.scale.set(c.smileScale, c.smileScale, 1);
+    smile.position.y = smileBaseY + c.smileY;
     smile.rotation.z = c.smileTilt;
+    frown.scale.setScalar(Math.max(c.frown, 0.001));
     mouth.scale.set(0.96 + 0.14 * open, 0.38 + 0.72 * open, 1);
+
+    tear.visible = c.tear > 0.12;
+    if (tear.visible) {
+      const tScale = Math.max(c.tear, 0.001);
+      tear.scale.set(0.92 * tScale, 0.92 * tScale, 0.58 * tScale);
+      tear.position.y = tearBaseY - (Math.sin(t * 2.2) * 0.5 + 0.5) * 0.025 * live * tScale;
+    }
   };
 
   const animate = (dt: number, still: boolean) => {
@@ -2567,12 +3251,12 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
     last = now;
     if (!visible) return;
     if (animated) {
-      const still = motionPaused() || reduced.matches;
+      const still = isPaused() || reduced.matches;
       if (animate(dt, still)) dirty = true;
       controls?.update();
     }
     if (dirty) {
-      renderBloom();
+      if (!compact) renderBloom();
       finalComposer.render();
       dirty = false;
     }
@@ -2593,7 +3277,16 @@ export function mountMascot(canvas: HTMLCanvasElement, host: HTMLElement, option
       resizeObserver.disconnect();
       window.removeEventListener("resize", resize);
       io.disconnect();
-      const materials = new Set<Material>([darkMaterial, glassMaskMaterial, glassAuraGlow, rayGlow, wireGlow, discGlow]);
+      const materials = new Set<Material>([
+        darkMaterial,
+        glassMaskMaterial,
+        glassAuraGlow,
+        rayGlow,
+        steamGlow,
+        questionGlow,
+        wireGlow,
+        discGlow,
+      ]);
       scene.traverse((o) => {
         if (o instanceof Mesh || o instanceof Sprite) {
           o.geometry.dispose();

@@ -4,14 +4,25 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from emprendeu.core.pagination import PageParams
+from emprendeu.modules.audit import AuditService
 from emprendeu.modules.notifications import schemas as s
 from emprendeu.modules.notifications.exceptions import NotificationNotFound
 from emprendeu.modules.notifications.models import Notificacion
-from emprendeu.modules.notifications.push import PushMessage, queue_push
+from emprendeu.modules.notifications.moods import (
+    ANUNCIO_PREFIX,
+    image_url_for_mood,
+    mood_for_kind,
+)
+from emprendeu.modules.notifications.push import (
+    FcmSender,
+    PushMessage,
+    queue_push,
+)
 from emprendeu.modules.notifications.repository import NotificationRepository
 from emprendeu.modules.users import CurrentUser
 
@@ -75,11 +86,99 @@ class NotificationService:
                 for u in ids
             ]
         )
+        mood = mood_for_kind(kind)
+        image_url = image_url_for_mood(mood)
+        data = {"tipo": kind, "mood": mood, "ruta": route or ""}
+        if image_url:
+            data["image_url"] = image_url
         queue_push(
             self._session,
-            PushMessage(tuple(ids), title, body, {"tipo": kind, "ruta": route or ""}),
+            PushMessage(tuple(ids), title, body, data, image_url=image_url),
         )
         return len(ids)
+
+    # --- difusion manual desde el panel web ------------------------------------
+
+    async def broadcast(
+        self, actor: CurrentUser, body: s.BroadcastIn
+    ) -> s.BroadcastOut:
+        """Envia una notificacion/noticia a los celulares con la cara elegida de Foki."""
+        # Imports diferidos: `ventures` importa `NotificationService` en su cabecera.
+        from emprendeu.modules.entrepreneurs import EntrepreneurService
+        from emprendeu.modules.ventures import VentureService
+
+        entrepreneurs = EntrepreneurService(self._session)
+        ventures = VentureService(self._session)
+
+        if body.alcance == "todos":
+            target_ids = await entrepreneurs.active_user_ids()
+        elif body.alcance == "etapa":
+            assert body.etapa_id is not None
+            in_stage = await ventures.active_ventures(etapa_id=body.etapa_id)
+            members = await entrepreneurs.members_of_ventures(
+                [v.emprendimiento_id for v in in_stage]
+            )
+            target_ids = [m.usuario_id for group in members.values() for m in group]
+        else:
+            assert body.emprendimiento_id is not None
+            target_ids = await entrepreneurs.user_ids_of_venture(body.emprendimiento_id)
+
+        kind = f"{ANUNCIO_PREFIX}{body.mood}"
+        clave = f"anuncio:{uuid4().hex[:16]}"
+        title = body.titulo.strip()[:TITLE_MAX]
+        message = body.cuerpo.strip()
+        sent = await self.notify(
+            target_ids,
+            kind,
+            title,
+            message,
+            route=body.ruta,
+            key=clave,
+        )
+        await AuditService(self._session).record(
+            actor.usuario_id,
+            "notificacion.envio",
+            f"Aviso movil ({body.mood}) a {sent} emprendedor(es): {title}",
+            tabla="notificaciones",
+            despues={
+                "mood": body.mood,
+                "alcance": body.alcance,
+                "etapa_id": body.etapa_id,
+                "emprendimiento_id": body.emprendimiento_id,
+                "ruta": body.ruta,
+                "destinatarios": sent,
+            },
+        )
+        await self._repo.commit()
+        return s.BroadcastOut(
+            enviados=sent,
+            mood=body.mood,
+            titulo=title,
+            cuerpo=message,
+            alcance=body.alcance,
+        )
+
+    async def broadcast_overview(self) -> s.BroadcastOverviewOut:
+        devices, users = await self._repo.device_stats()
+        rows = await self._repo.recent_broadcasts(limit=20)
+        history = [
+            s.BroadcastHistoryItem(
+                clave=clave,
+                mood=mood_for_kind(tipo),
+                titulo=titulo,
+                cuerpo=cuerpo,
+                ruta=ruta,
+                destinatarios=destinatarios,
+                enviado_en=enviado_en,
+            )
+            for clave, tipo, titulo, cuerpo, ruta, destinatarios, enviado_en in rows
+        ]
+        return s.BroadcastOverviewOut(
+            dispositivos_registrados=devices,
+            usuarios_con_push=users,
+            fcm_configurado=FcmSender.from_settings().configured,
+            envios_recientes=history,
+        )
 
     # --- bandeja (router) ------------------------------------------------------
 

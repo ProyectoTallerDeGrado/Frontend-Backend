@@ -9,7 +9,7 @@ from emprendeu.core.pagination import Page, PageParamsDep
 from emprendeu.db.session import get_session
 from emprendeu.modules.notifications import schemas as s
 from emprendeu.modules.notifications.service import NotificationService
-from emprendeu.modules.users import CurrentUserDep
+from emprendeu.modules.users import CurrentUser, CurrentUserDep, require_permission
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -21,6 +21,10 @@ def _svc(
 
 
 Svc = Annotated[NotificationService, Depends(_svc)]
+
+
+def perm(name: str) -> object:
+    return Depends(require_permission(name))
 
 
 @router.get("", response_model=Page[s.NotificationOut])
@@ -65,3 +69,26 @@ async def unregister_device(token: str, user: CurrentUserDep, service: Svc) -> R
     """Al cerrar sesion en el celular: deja de enviarle avisos de esta cuenta."""
     await service.unregister_device(user, token)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/broadcasts", response_model=s.BroadcastOverviewOut)
+async def broadcast_overview(
+    service: Svc,
+    _: Annotated[CurrentUser, perm("config:consulta")],
+) -> s.BroadcastOverviewOut:
+    """Resumen de dispositivos push registrados y ultimos avisos manuales enviados."""
+    return await service.broadcast_overview()
+
+
+@router.post(
+    "/broadcast",
+    response_model=s.BroadcastOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def send_broadcast(
+    body: s.BroadcastIn,
+    service: Svc,
+    actor: Annotated[CurrentUser, perm("config:modificacion")],
+) -> s.BroadcastOut:
+    """Envia un aviso/noticia a los celulares con la expresion elegida de Foki."""
+    return await service.broadcast(actor, body)

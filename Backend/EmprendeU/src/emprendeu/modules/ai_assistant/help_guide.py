@@ -155,6 +155,29 @@ TOPICS: tuple[HelpTopic, ...] = (
         ("necesidad", "dificultad", "problema", "resolver", "pedido"),
     ),
     HelpTopic(
+        "notificaciones",
+        "Notificaciones móviles",
+        "/notifications",
+        "Envía noticias o recordatorios directos a los celulares de los emprendedores eligiendo "
+        "la expresión de Foki que aparece en el aviso.",
+        (
+            "Elige la cara de Foki (feliz, celebrando, triste, duda, enojado, etc.).",
+            "Escribe el título, el mensaje y la pantalla de la app a la que abrirá al tocarlo.",
+            "Selecciona los destinatarios (todos los emprendedores, por etapa o un emprendimiento) y pulsa Enviar.",
+        ),
+        (
+            "notificacion",
+            "notificaciones",
+            "push",
+            "celular",
+            "foki",
+            "aviso",
+            "noticia",
+            "difusion",
+        ),
+        frozenset({"administrador", "coordinador"}),
+    ),
+    HelpTopic(
         "alertas",
         "Alertas",
         "/alerts",

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/index.dart';
 import '../../domain/entities/app_notification.dart';
 import '../controllers/push_controller.dart';
+import 'foki_mood_avatar.dart';
 
 /// Envuelve la app (en `MaterialApp.builder`): arranca el push con la sesión,
 /// muestra el aviso breve de lo que llega con la app abierta y abre la pantalla
@@ -53,20 +54,28 @@ class _PushGateState extends ConsumerState<PushGate> {
           duration: const Duration(seconds: 5),
           content: Semantics(
             liveRegion: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                if ((notice.body ?? '').isNotEmpty)
-                  Text(
-                    notice.body!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                FokiMoodAvatar(kind: notice.kind, mood: notice.mood, size: 42),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      if ((notice.body ?? '').isNotEmpty)
+                        Text(
+                          notice.body!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
