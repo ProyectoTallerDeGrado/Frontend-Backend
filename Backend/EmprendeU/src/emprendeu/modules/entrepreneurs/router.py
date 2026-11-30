@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from emprendeu.core.client_ip import client_ip
+from emprendeu.core.mailer import Mailer, get_mailer
 from emprendeu.core.pagination import Page, PageParamsDep
 from emprendeu.db.session import get_session
 from emprendeu.modules.entrepreneurs.admission_service import (
@@ -57,15 +58,18 @@ async def register_entrepreneur(
     actor: Annotated[
         CurrentUser, Depends(require_staff_permission("emprendedores:registro"))
     ],
+    mailer: Annotated[Mailer, Depends(get_mailer)],
 ) -> EntrepreneurCreated:
     """CU04: crea usuario y emprendedor en una sola transaccion."""
-    user, temporary = await build_user_service(session).register_entrepreneur(
+    users = build_user_service(session)
+    user, temporary = await users.register_entrepreneur(
         actor,
         body.nombre_completo,
         body.email,
         body.documento_identidad,
         body.password,
     )
+    await users.send_temporary_password(mailer, user.email, user.nombre, temporary)
     out = await EntrepreneurService(session).out_for_user(user.usuario_id)
     return EntrepreneurCreated(**out.model_dump(), temporary_password=temporary)
 
@@ -137,8 +141,13 @@ async def decide_admission(
     actor: Annotated[
         CurrentUser, Depends(require_staff_permission("emprendedores:registro"))
     ],
+    mailer: Annotated[Mailer, Depends(get_mailer)],
 ) -> AdmissionDecided:
     """Admite (crea cuenta y emprendimiento), rechaza o mantiene pendiente."""
-    return await AdmissionService(
+    decided = await AdmissionService(
         session, provisioner=UsersAndVenturesProvisioner(session, actor)
     ).decide(actor.usuario_id, postulacion_id, body)
+    await build_user_service(session).send_temporary_password(
+        mailer, decided.email, decided.nombre, decided.temporary_password
+    )
+    return decided

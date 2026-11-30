@@ -86,6 +86,7 @@ class UserOut(BaseModel):
     ultimo_acceso: datetime | None
     fecha_registro: datetime | None
     tutorial_completado_at: datetime | None = None
+    debe_cambiar_clave: bool = False
 
     @classmethod
     def from_model(cls, usuario: Usuario) -> UserOut:
@@ -100,6 +101,7 @@ class UserOut(BaseModel):
             ultimo_acceso=usuario.ultimo_acceso,
             fecha_registro=usuario.fecha_registro,
             tutorial_completado_at=usuario.tutorial_completado_at,
+            debe_cambiar_clave=usuario.debe_cambiar_clave,
         )
 
 

@@ -159,10 +159,12 @@ async def create_user(
     body: UserCreate,
     service: UserServiceDep,
     actor: Annotated[CurrentUser, Depends(require_permission(USERS_CREATE))],
+    mailer: Annotated[Mailer, Depends(get_mailer)],
 ) -> UserCreated:
     user, temporary = await service.create_user(
         actor, body.nombre_completo, body.email, body.rol, body.password
     )
+    await service.send_temporary_password(mailer, user.email, user.nombre, temporary)
     return UserCreated(
         **UserOut.from_model(user).model_dump(), temporary_password=temporary
     )

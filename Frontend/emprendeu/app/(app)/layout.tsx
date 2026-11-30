@@ -1,3 +1,6 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavGroup, NavItem } from "@/components/layout/sidebar-nav";
 import { HelpChat } from "@/features/ai_assistant";
@@ -66,6 +69,10 @@ const NAV: { label: string; items: Entry[] }[] = [
 /** Todo lo que cuelga de `(app)` exige sesión y se pinta dentro del shell. */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireSession();
+  // Clave temporal: no se usa el panel hasta cambiarla en «Mi cuenta».
+  if (user.debe_cambiar_clave && (await headers()).get("x-pathname") !== "/account") {
+    redirect("/account");
+  }
   const seesAlerts = user.rol !== "emprendedor" && hasPermission(user, "seguimiento:consulta");
   const openAlerts = seesAlerts ? await countOpenAlerts() : 0;
   const allowed = (item: Entry) =>

@@ -8,6 +8,7 @@ class AuthUser {
     required this.rol,
     this.permisos = const [],
     this.tutorialCompletadoAt,
+    this.debeCambiarClave = false,
   });
 
   final int id;
@@ -19,6 +20,9 @@ class AuthUser {
 
   /// Cuándo terminó (o saltó) el tutorial guiado; `null` = aún no lo ha visto.
   final DateTime? tutorialCompletadoAt;
+
+  /// La clave es una temporal del sistema: hay que cambiarla antes de seguir.
+  final bool debeCambiarClave;
 
   bool get hasSeenTutorial => tutorialCompletadoAt != null;
 

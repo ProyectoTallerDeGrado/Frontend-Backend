@@ -305,6 +305,10 @@ error del backend aún van sin tildes: los clientes traducen los códigos que mu
   rechaza (401) todo token emitido antes. El token lleva `iat_us` (microsegundos): `iat` solo
   tiene segundos y no distingue un token del mismo segundo del cambio. Una contraseña actual
   equivocada responde **400** `wrong_password` (no 401, que los clientes tratan como sesión vencida).
+- **Clave temporal:** al crear una cuenta con clave generada por el sistema (`POST /users`, `POST /entrepreneurs`, admisión) se
+  guarda `usuario.debe_cambiar_clave = true`, se envía la clave al correo (`UserService.send_temporary_password`; si el correo
+  falla la cuenta se crea igual) y `/auth/me` devuelve `debe_cambiar_clave`. Cambiar o restablecer la clave lo apaga. Lo exigen
+  los clientes (la web redirige a «Mi cuenta», la app a «Cambiar contraseña»); el API no bloquea el resto de rutas. Migración `e5a1c7b39d24`.
 - La referencia vigente es `database/cieu_schema_completo.sql` (`EmprendeU_postgresql.sql`
   es historia). La migración `f33df1970606` alineó el esquema con ella; `alembic check` queda
   limpio y una comparación de columnas, restricciones e índices contra una base creada desde ese

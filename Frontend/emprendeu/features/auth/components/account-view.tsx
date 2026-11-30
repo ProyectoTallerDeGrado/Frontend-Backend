@@ -18,6 +18,14 @@ export function AccountView({ user }: { user: SessionUser }) {
 
   return (
     <div className="flex flex-wrap items-start gap-6">
+      {user.debe_cambiar_clave && (
+        <p
+          role="alert"
+          className="w-full rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-sm font-semibold text-warning-foreground"
+        >
+          Ingresaste con una contraseña temporal. Cámbiala ahora para seguir usando EmprendeU.
+        </p>
+      )}
       <section className={`${card} flex min-w-0 flex-[1_1_420px] flex-col`}>
         <h2 className="mb-1 font-heading text-lg font-semibold">Cambiar contraseña</h2>
         <p className="mb-5 max-w-[520px] text-sm leading-normal text-muted-foreground">
