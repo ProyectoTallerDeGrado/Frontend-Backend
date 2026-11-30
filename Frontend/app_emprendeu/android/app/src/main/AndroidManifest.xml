@@ -36,6 +36,14 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Servicio FCM nativo con prioridad superior: dibuja el avatar circular de Foki a la izquierda. -->
+        <service
+            android:name=".FokiMessagingService"
+            android:exported="false">
+            <intent-filter android:priority="100">
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- Canal de Android para los push de FCM (lo crea MainActivity). -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

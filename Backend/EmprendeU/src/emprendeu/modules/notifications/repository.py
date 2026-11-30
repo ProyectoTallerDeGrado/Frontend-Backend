@@ -83,7 +83,13 @@ class NotificationRepository:
     # --- dispositivos ------------------------------------------------------------
 
     async def upsert_device(
-        self, usuario_id: int, token: str, plataforma: str, moment: datetime
+        self,
+        usuario_id: int,
+        token: str,
+        plataforma: str,
+        moment: datetime,
+        *,
+        soporta_avatar: bool = False,
     ) -> None:
         """Un token pertenece a un solo usuario: si otra cuenta inicia sesion en el
         mismo celular, el token pasa a ella."""
@@ -91,6 +97,7 @@ class NotificationRepository:
             usuario_id=usuario_id,
             token=token,
             plataforma=plataforma,
+            soporta_avatar=soporta_avatar,
             creado_en=moment,
             actualizado_en=moment,
         )
@@ -100,6 +107,7 @@ class NotificationRepository:
                 set_={
                     "usuario_id": stmt.excluded.usuario_id,
                     "plataforma": stmt.excluded.plataforma,
+                    "soporta_avatar": stmt.excluded.soporta_avatar,
                     "actualizado_en": stmt.excluded.actualizado_en,
                 },
             )
@@ -121,6 +129,19 @@ class NotificationRepository:
             )
         )
         return [(u, t) for u, t in rows.all()]
+
+    async def devices_for(
+        self, user_ids: list[int]
+    ) -> list[tuple[int, str, str, bool]]:
+        rows = await self._session.execute(
+            select(
+                DispositivoPush.usuario_id,
+                DispositivoPush.token,
+                DispositivoPush.plataforma,
+                DispositivoPush.soporta_avatar,
+            ).where(DispositivoPush.usuario_id.in_(user_ids))
+        )
+        return [(u, t, p, bool(a)) for u, t, p, a in rows.all()]
 
     async def delete_tokens(self, tokens: list[str]) -> None:
         if tokens:

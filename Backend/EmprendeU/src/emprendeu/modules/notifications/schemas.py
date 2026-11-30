@@ -25,6 +25,7 @@ class UnreadCount(BaseModel):
 class DeviceIn(BaseModel):
     token: str = Field(min_length=10, max_length=512)
     plataforma: Literal["android", "ios"]
+    soporta_avatar: bool = False
 
 
 class BroadcastIn(BaseModel):

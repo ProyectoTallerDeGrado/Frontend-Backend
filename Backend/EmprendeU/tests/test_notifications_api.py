@@ -232,21 +232,34 @@ async def test_despachador_borra_los_tokens_invalidos(
     session: AsyncSession, make_user
 ) -> None:
     user = await make_user(email="a@test.com")
-    for token in ("bueno-0123456789", "muerto-0123456789"):
+    for token, plataforma, avatar in (
+        ("bueno-0123456789", "android", True),
+        ("muerto-0123456789", "android", False),
+    ):
         await session.execute(
             text(
-                "INSERT INTO cieu.dispositivos_push (usuario_id, token, plataforma) "
-                "VALUES (:u, :t, 'android')"
+                "INSERT INTO cieu.dispositivos_push "
+                "(usuario_id, token, plataforma, soporta_avatar) "
+                "VALUES (:u, :t, :p, :a)"
             ),
-            {"u": user.usuario_id, "t": token},
+            {"u": user.usuario_id, "t": token, "p": plataforma, "a": avatar},
         )
 
     class Sender:
         configured = True
-        sent: list[str] = []
+        sent: list[tuple[str, bool]] = []
 
-        async def send(self, token, title, body, data, *, image_url=None) -> PushResult:
-            self.sent.append(token)
+        async def send(
+            self,
+            token,
+            title,
+            body,
+            data,
+            *,
+            image_url=None,
+            data_only=False,
+        ) -> PushResult:
+            self.sent.append((token, data_only))
             return PushResult.INVALID_TOKEN if "muerto" in token else PushResult.SENT
 
     @asynccontextmanager
@@ -257,7 +270,10 @@ async def test_despachador_borra_los_tokens_invalidos(
     await PushDispatcher(factory, sender).deliver(
         [PushMessage((user.usuario_id,), "Hola", "Cuerpo")]
     )
-    assert sorted(sender.sent) == ["bueno-0123456789", "muerto-0123456789"]
+    assert sorted(sender.sent) == [
+        ("bueno-0123456789", True),
+        ("muerto-0123456789", False),
+    ]
     left = await session.scalars(text("SELECT token FROM cieu.dispositivos_push"))
     assert list(left) == ["bueno-0123456789"]
 
