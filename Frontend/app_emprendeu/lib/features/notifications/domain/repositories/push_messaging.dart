@@ -10,6 +10,9 @@ abstract interface class PushMessaging {
   /// `android` o `ios`.
   String get platform;
 
+  /// `true` cuando la app nativa dibuja la notificación con el avatar circular de Foki a la izquierda.
+  bool get supportsAvatar;
+
   Future<String?> token();
 
   Stream<String> get onTokenRefresh;
@@ -37,6 +40,9 @@ class DisabledPushMessaging implements PushMessaging {
 
   @override
   String get platform => 'android';
+
+  @override
+  bool get supportsAvatar => false;
 
   @override
   Future<String?> token() async => null;

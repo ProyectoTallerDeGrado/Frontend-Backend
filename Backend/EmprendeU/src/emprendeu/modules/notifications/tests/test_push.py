@@ -131,3 +131,25 @@ def test_resuelve_mood_para_tipos_y_anuncios_manuales() -> None:
     assert mood_for_kind("etapa_avanzada") == "celebrando"
     assert mood_for_kind("anuncio:duda") == "duda"
     assert mood_for_kind("anuncio:invalido") == "bienvenida"
+
+
+async def test_envia_solo_data_para_avatar_nativo_android() -> None:
+    google = FakeGoogle()
+    sender = _sender(google)
+    result = await sender.send(
+        "tok",
+        "Foki te busca",
+        "Tienes una sesion hoy",
+        {"tipo": "ausencia_alta", "mood": "enojado", "ruta": "/home"},
+        image_url="https://emprendeu.example.com/brand/foki/enojado.png",
+        data_only=True,
+    )
+    assert result is PushResult.SENT
+    msg = google.sent[0]["message"]
+    assert "notification" not in msg
+    assert "apns" not in msg
+    assert msg["android"] == {"priority": "high"}
+    assert msg["data"]["titulo"] == "Foki te busca"
+    assert msg["data"]["cuerpo"] == "Tienes una sesion hoy"
+    assert msg["data"]["mood"] == "enojado"
+    assert msg["data"]["ruta"] == "/home"

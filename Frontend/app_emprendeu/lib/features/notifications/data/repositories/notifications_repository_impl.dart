@@ -49,6 +49,15 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   Future<Result<void>> markAllRead() => _guard(_remote.markAllRead);
 
   @override
-  Future<Result<void>> registerDevice(String token, String platform) =>
-      _guard(() => _remote.registerDevice(token, platform));
+  Future<Result<void>> registerDevice(
+    String token,
+    String platform, {
+    bool supportsAvatar = false,
+  }) => _guard(
+    () => _remote.registerDevice(
+      token,
+      platform,
+      supportsAvatar: supportsAvatar,
+    ),
+  );
 }

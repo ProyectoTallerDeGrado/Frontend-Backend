@@ -213,7 +213,11 @@ class NotificationService:
 
     async def register_device(self, user: CurrentUser, body: s.DeviceIn) -> None:
         await self._repo.upsert_device(
-            user.usuario_id, body.token, body.plataforma, datetime.now(UTC)
+            user.usuario_id,
+            body.token,
+            body.plataforma,
+            datetime.now(UTC),
+            soporta_avatar=body.soporta_avatar,
         )
         await self._repo.commit()
 

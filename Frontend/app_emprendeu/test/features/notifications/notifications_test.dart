@@ -110,6 +110,7 @@ void main() {
         ),
       );
       expect(repo.registered, [('fcm-1', 'android')]);
+      expect(repo.registeredAvatarFlags, [true]);
 
       push.refresh.add('fcm-2');
       await settle(tester);

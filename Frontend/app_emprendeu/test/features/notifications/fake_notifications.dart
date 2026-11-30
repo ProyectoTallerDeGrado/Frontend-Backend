@@ -11,6 +11,7 @@ class FakeNotificationsRepository implements NotificationsRepository {
 
   List<AppNotification> items;
   final registered = <(String, String)>[];
+  final registeredAvatarFlags = <bool>[];
   int markAllCalls = 0;
 
   @override
@@ -44,8 +45,13 @@ class FakeNotificationsRepository implements NotificationsRepository {
   }
 
   @override
-  Future<Result<void>> registerDevice(String token, String platform) async {
+  Future<Result<void>> registerDevice(
+    String token,
+    String platform, {
+    bool supportsAvatar = false,
+  }) async {
     registered.add((token, platform));
+    registeredAvatarFlags.add(supportsAvatar);
     return const Result.ok(null);
   }
 }
@@ -67,6 +73,9 @@ class FakePushMessaging implements PushMessaging {
 
   @override
   String get platform => 'android';
+
+  @override
+  bool get supportsAvatar => true;
 
   @override
   Future<String?> token() async => enabled ? currentToken : null;
