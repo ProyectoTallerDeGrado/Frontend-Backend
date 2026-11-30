@@ -107,6 +107,7 @@ class UserRepository:
         usuario.password_hash = password_hash
         usuario.fecha_actualizacion = moment
         usuario.password_changed_at = moment
+        usuario.debe_cambiar_clave = False
         await self._session.flush()
 
     async def set_user_role(self, usuario: Usuario, rol_id: int) -> None:

@@ -77,6 +77,41 @@ async def test_admin_crea_usuario_con_clave_temporal(
         f"{API}/auth/login", json={"email": "luis@test.com", "password": temporary}
     )
     assert ok.status_code == 200
+    assert ok.json()["user"]["debe_cambiar_clave"] is True
+
+    # al cambiar la clave temporal el aviso se apaga
+    changed = await client.post(
+        f"{API}/auth/change-password",
+        json={"password_actual": temporary, "password_nueva": "ClaveNueva-2026!"},
+        headers={"Authorization": f"Bearer {ok.json()['access_token']}"},
+    )
+    assert changed.status_code == 200
+    assert changed.json()["user"]["debe_cambiar_clave"] is False
+
+    mailer = client._transport.app.state.fake_mailer  # type: ignore[attr-defined]
+    to, subject, text = mailer.sent[-1]
+    assert to == "luis@test.com"
+    assert temporary in text
+    assert "Mi cuenta" in text
+
+
+async def test_crear_usuario_no_falla_si_el_correo_no_sale(
+    client: AsyncClient, make_user: MakeUser, login
+) -> None:
+    await make_user(rol="administrador", email="admin2@test.com")
+    headers = await login("admin2@test.com")
+    client._transport.app.state.fake_mailer.down = True  # type: ignore[attr-defined]
+    created = await client.post(
+        f"{API}/users",
+        json={
+            "nombre_completo": "Ana Perez Soliz",
+            "email": "ana@test.com",
+            "rol": "asesor",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    assert created.json()["temporary_password"]
 
     bad_role = await client.post(
         f"{API}/users",

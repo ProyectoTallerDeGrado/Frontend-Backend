@@ -18,6 +18,7 @@ abstract class AuthUserDto with _$AuthUserDto {
     String? rol,
     @Default(<String>[]) List<String> permisos,
     @JsonKey(name: 'tutorial_completado_at') DateTime? tutorialCompletadoAt,
+    @JsonKey(name: 'debe_cambiar_clave') @Default(false) bool debeCambiarClave,
   }) = _AuthUserDto;
 
   factory AuthUserDto.fromJson(Map<String, dynamic> json) =>
@@ -31,5 +32,6 @@ abstract class AuthUserDto with _$AuthUserDto {
     rol: rol,
     permisos: permisos,
     tutorialCompletadoAt: tutorialCompletadoAt,
+    debeCambiarClave: debeCambiarClave,
   );
 }

@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from emprendeu.core.config import get_settings
 from emprendeu.core.errors import TooManyRequests, Unauthorized
-from emprendeu.core.mailer import Mailer
+from emprendeu.core.mailer import EmailUnavailable, Mailer
 from emprendeu.core.pagination import PageParams
 from emprendeu.core.ratelimit import SlidingWindowLimiter
 from emprendeu.core.security import (
@@ -237,7 +237,11 @@ class UserService:
     ) -> tuple[Usuario, str | None]:
         temporary = None if password else secrets.token_urlsafe(9)
         user = await self._create_account(
-            nombre_completo, email, password or temporary or "", rol
+            nombre_completo,
+            email,
+            password or temporary or "",
+            rol,
+            must_change=temporary is not None,
         )
         await self._audit.record(
             actor.usuario_id,
@@ -249,6 +253,33 @@ class UserService:
         )
         await self._repo.commit()
         return user, temporary
+
+    async def send_temporary_password(
+        self, mailer: Mailer, email: str, nombre: str, temporary: str | None
+    ) -> bool:
+        """Envia la clave temporal al correo de la cuenta recien creada.
+
+        Es un aviso extra: si el correo falla la cuenta ya existe y la clave sigue
+        visible para quien la creo, asi que no se propaga el error. Devuelve si salio.
+        """
+        if not temporary:
+            return False
+        web = get_settings().web_url.rstrip("/")
+        body = (
+            f"Hola {nombre},\n\n"
+            "Se creó tu cuenta en EmprendeU.\n\n"
+            f"Correo: {email}\n"
+            f"Contraseña temporal: {temporary}\n\n"
+            f"Ingresa en {web} o en la app móvil. Por seguridad, cámbiala en el primer "
+            "ingreso: en la web, desde Mi cuenta; en la app, desde Perfil → "
+            "Cambiar contraseña.\n\n"
+            "Si no esperabas este correo, ignóralo."
+        )
+        try:
+            await mailer.send(email, "Tu cuenta de EmprendeU", body)
+        except EmailUnavailable:
+            return False
+        return True
 
     async def register_entrepreneur(
         self,
@@ -269,7 +300,11 @@ class UserService:
         await self._entrepreneurs.ensure_document_free(documento_identidad)
         temporary = None if password else secrets.token_urlsafe(9)
         user = await self._create_account(
-            nombre_completo, email, password or temporary or "", DEFAULT_ROLE
+            nombre_completo,
+            email,
+            password or temporary or "",
+            DEFAULT_ROLE,
+            must_change=temporary is not None,
         )
         await self._entrepreneurs.set_document(user.usuario_id, documento_identidad)
         await self._audit.record(
@@ -436,7 +471,13 @@ class UserService:
         return user
 
     async def _create_account(
-        self, nombre_completo: str, email: str, password: str, rol: str
+        self,
+        nombre_completo: str,
+        email: str,
+        password: str,
+        rol: str,
+        *,
+        must_change: bool = False,
     ) -> Usuario:
         email = email.strip().lower()
         nombre, apellido = split_full_name(nombre_completo)
@@ -451,6 +492,7 @@ class UserService:
             email=email,
             password_hash=hash_password(password),
             estado=ENABLED,
+            debe_cambiar_clave=must_change,
         )
         try:
             created = await self._repo.add_user(usuario, role.rol_id)

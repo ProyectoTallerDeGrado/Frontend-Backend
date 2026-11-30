@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/error/failure.dart';
+import '../auth_routes.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/auth_validators.dart';
 import '../widgets/auth_error_banner.dart';
@@ -42,6 +43,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       _error = null;
       _currentError = null;
     });
+    final forced =
+        ref.read(authControllerProvider).value?.user.debeCambiarClave ?? false;
     final failure = await ref
         .read(authControllerProvider.notifier)
         .changePassword(_current.text, _next.text);
@@ -54,7 +57,12 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           ),
         ),
       );
-      context.pop();
+      // Con clave temporal no hay pantalla anterior: se entra a la cuenta.
+      if (forced || !context.canPop()) {
+        context.go(AuthRoutes.account);
+      } else {
+        context.pop();
+      }
       return;
     }
     setState(() {
@@ -70,77 +78,91 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cambiar contraseña')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Al cambiarla se cierran las demás sesiones abiertas con la '
-                  'contraseña anterior. Esta sesión sigue activa.',
-                  style: text.bodyMedium?.copyWith(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: AppColors.muted,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _PasswordField(
-                  label: 'Contraseña actual',
-                  controller: _current,
-                  autofillHint: AutofillHints.password,
-                  validator: AuthValidators.loginPassword,
-                  errorText: _currentError,
-                ),
-                const SizedBox(height: 18),
-                _PasswordField(
-                  label: 'Contraseña nueva',
-                  controller: _next,
-                  autofillHint: AutofillHints.newPassword,
-                  validator: AuthValidators.differentFrom(() => _current.text),
-                ),
-                const SizedBox(height: 18),
-                _PasswordField(
-                  label: 'Repite la contraseña nueva',
-                  controller: _confirm,
-                  autofillHint: AutofillHints.newPassword,
-                  validator: AuthValidators.confirmPassword(() => _next.text),
-                  action: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 16),
-                  AuthErrorBanner(_error!),
-                ],
-                const SizedBox(height: 22),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: _submitting ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+    final forced =
+        ref.watch(authControllerProvider).value?.user.debeCambiarClave ?? false;
+    return PopScope(
+      canPop: !forced,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Cambiar contraseña'),
+          automaticallyImplyLeading: !forced,
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    forced
+                        ? 'Ingresaste con una contraseña temporal. Cámbiala '
+                              'ahora para seguir usando EmprendeU.'
+                        : 'Al cambiarla se cierran las demás sesiones abiertas '
+                              'con la contraseña anterior. Esta sesión sigue '
+                              'activa.',
+                    style: text.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: AppColors.muted,
                     ),
-                    child: _submitting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Cambiar contraseña'),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  _PasswordField(
+                    label: 'Contraseña actual',
+                    controller: _current,
+                    autofillHint: AutofillHints.password,
+                    validator: AuthValidators.loginPassword,
+                    errorText: _currentError,
+                  ),
+                  const SizedBox(height: 18),
+                  _PasswordField(
+                    label: 'Contraseña nueva',
+                    controller: _next,
+                    autofillHint: AutofillHints.newPassword,
+                    validator: AuthValidators.differentFrom(
+                      () => _current.text,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  _PasswordField(
+                    label: 'Repite la contraseña nueva',
+                    controller: _confirm,
+                    autofillHint: AutofillHints.newPassword,
+                    validator: AuthValidators.confirmPassword(() => _next.text),
+                    action: TextInputAction.done,
+                    onSubmitted: (_) => _submit(),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 16),
+                    AuthErrorBanner(_error!),
+                  ],
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton(
+                      onPressed: _submitting ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: _submitting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Cambiar contraseña'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

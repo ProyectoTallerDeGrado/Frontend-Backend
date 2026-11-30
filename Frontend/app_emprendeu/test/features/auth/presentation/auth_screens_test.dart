@@ -1,6 +1,7 @@
 import 'package:app_emprendeu/core/error/failure.dart';
 import 'package:app_emprendeu/core/error/result.dart';
 import 'package:app_emprendeu/features/auth/domain/entities/auth_session.dart';
+import 'package:app_emprendeu/features/auth/domain/entities/auth_user.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,6 +36,27 @@ void main() {
   testWidgets('con sesión guardada se abre directo la cuenta', (tester) async {
     await _pump(tester, FakeAuthRepository(token: 'tok-1'));
     expect(find.text('Hola, Camila'), findsOneWidget);
+  });
+
+  testWidgets('con clave temporal se obliga a cambiarla antes de seguir', (
+    tester,
+  ) async {
+    final forced = AuthUser(
+      id: 7,
+      nombre: 'Camila',
+      apellido: 'Justiniano',
+      email: 'camila@correo.com',
+      rol: 'emprendedor',
+      tutorialCompletadoAt: DateTime.utc(2026),
+      debeCambiarClave: true,
+    );
+    await _pump(
+      tester,
+      FakeAuthRepository(token: 'tok-1', meResult: Result.ok(forced)),
+    );
+    expect(find.textContaining('contraseña temporal'), findsOneWidget);
+    expect(find.text('Hola, Camila'), findsNothing);
+    expect(find.byType(BackButton), findsNothing);
   });
 
   testWidgets('el login valida campos vacíos sin llamar al servidor', (
