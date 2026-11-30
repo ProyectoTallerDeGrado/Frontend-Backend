@@ -2,13 +2,15 @@
 
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { MessageCircleQuestion, SendHorizontal, Sparkles, Trash2, X } from "lucide-react";
+import { SendHorizontal, Trash2, X } from "lucide-react";
 
+import { MascotAvatar, getMascotMood } from "@/components/mascot";
 import { cn } from "@/lib/utils";
 
 import { HELP_MESSAGE_MAX } from "../schemas/ai-schemas";
 import { askHelpAction } from "../server/actions";
 import { useHelpChatStore } from "../stores/help-chat-store";
+import { resolveHelpMascotState } from "./help-mascot-state";
 import { helpSuggestionsFor } from "./help-suggestions";
 
 /** `**negrita**` dentro de una línea, sin interpretar HTML. */
@@ -60,9 +62,13 @@ export function HelpChat({ extra }: { extra?: ReactNode }) {
   const pathname = usePathname();
   const { open, pending, messages, setOpen, add, setPending, clear } = useHelpChatStore();
   const [draft, setDraft] = useState("");
+  const [hovered, setHovered] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const [, startTransition] = useTransition();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const celebrateTimerRef = useRef<number | null>(null);
   const suggestions = helpSuggestionsFor(pathname);
 
   useEffect(() => {
@@ -79,18 +85,52 @@ export function HelpChat({ extra }: { extra?: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
 
+  // Tras un periodo sin interacción, Foki se sienta a descansar hasta que vuelvas a moverlo.
+  useEffect(() => {
+    if (pending) return;
+    const ms = open ? 40_000 : 45_000;
+    const id = window.setTimeout(() => setIdle(true), ms);
+    return () => window.clearTimeout(id);
+  }, [open, pending, draft, messages.length, hovered]);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
+    };
+  }, []);
+
+  const mascotState = resolveHelpMascotState({
+    open,
+    hovered,
+    pending,
+    typing: draft.trim().length > 0,
+    idle,
+    celebrating,
+    lastMessage: messages.at(-1),
+  });
+  const mascotMeta = getMascotMood(mascotState);
+
   function send(question: string) {
     const text = question.trim();
     if (!text || pending) return;
     const history = messages.map(({ role, text: t }) => ({ role, text: t }));
     add({ role: "user", text });
     setDraft("");
+    setIdle(false);
     setPending(true);
     startTransition(async () => {
       const result = await askHelpAction(text, history, pathname);
       setPending(false);
-      if (result.ok) add({ role: "assistant", text: result.reply.respuesta, origin: result.reply.origen });
-      else add({ role: "assistant", text: result.message });
+      if (result.ok) {
+        add({ role: "assistant", text: result.reply.respuesta, origin: result.reply.origen });
+        if (result.reply.origen === "ia") {
+          setCelebrating(true);
+          if (celebrateTimerRef.current !== null) window.clearTimeout(celebrateTimerRef.current);
+          celebrateTimerRef.current = window.setTimeout(() => setCelebrating(false), 2600);
+        }
+      } else {
+        add({ role: "assistant", text: result.message, error: true });
+      }
     });
   }
 
@@ -101,20 +141,30 @@ export function HelpChat({ extra }: { extra?: ReactNode }) {
           id="help-chat"
           role="dialog"
           aria-label="Asistente de ayuda"
-          className="help-chat-in fixed right-4 bottom-24 z-40 flex h-[min(560px,calc(100dvh-8rem))] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[20px] border border-border bg-card text-card-foreground shadow-overlay sm:right-6"
+          className="help-chat-in fixed right-4 bottom-28 z-40 flex h-[min(560px,calc(100dvh-9rem))] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[20px] border border-border bg-card text-card-foreground shadow-overlay sm:right-6 sm:bottom-30"
         >
           <header className="flex items-start gap-3 bg-navy-950 px-4 py-3.5 text-white">
-            <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary">
-              <Sparkles className="size-[18px]" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Avatar compacto 2D de Foki acorde al estado actual. */}
+            <img
+              src={mascotMeta.image}
+              alt=""
+              aria-hidden="true"
+              width={40}
+              height={40}
+              className="size-10 shrink-0 rounded-full border border-white/20 object-cover"
+            />
             <div className="min-w-0 flex-1">
-              <h2 className="font-heading text-[15px] leading-tight font-bold">Asistente de ayuda</h2>
+              <h2 className="font-heading text-[15px] leading-tight font-bold">Foki · Asistente de ayuda</h2>
               <p className="text-xs text-on-navy-faint">Pregúntame cómo usar el sistema</p>
             </div>
             {messages.length > 0 && (
               <button
                 type="button"
-                onClick={clear}
+                onClick={() => {
+                  setCelebrating(false);
+                  setIdle(false);
+                  clear();
+                }}
                 aria-label="Borrar la conversación"
                 className="flex size-9 items-center justify-center rounded-lg text-on-navy-muted outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
               >
@@ -123,7 +173,10 @@ export function HelpChat({ extra }: { extra?: ReactNode }) {
             )}
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setIdle(false);
+                setOpen(false);
+              }}
               aria-label="Cerrar la ayuda"
               className="flex size-9 items-center justify-center rounded-lg text-on-navy-muted outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
             >
@@ -133,7 +186,7 @@ export function HelpChat({ extra }: { extra?: ReactNode }) {
 
           <div ref={listRef} aria-live="polite" className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 text-sm">
             <div className="max-w-[88%] rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5">
-              ¡Hola! Soy el asistente de EmprendeU. Te explico dónde está cada cosa y cómo hacerla paso a paso.
+              ¡Hola! Soy Foki, el asistente de EmprendeU. Te explico dónde está cada cosa y cómo hacerla paso a paso.
             </div>
             {messages.map((m) => (
               <div
@@ -188,7 +241,10 @@ export function HelpChat({ extra }: { extra?: ReactNode }) {
               rows={1}
               value={draft}
               maxLength={HELP_MESSAGE_MAX}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                setIdle(false);
+                setDraft(e.target.value);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -219,13 +275,33 @@ export function HelpChat({ extra }: { extra?: ReactNode }) {
       <button
         type="button"
         data-tour="help"
-        onClick={() => setOpen(!open)}
+        data-mascot-state={mascotState}
+        onClick={() => {
+          setIdle(false);
+          setOpen(!open);
+        }}
+        onMouseEnter={() => {
+          setIdle(false);
+          setHovered(true);
+        }}
+        onMouseLeave={() => setHovered(false)}
         aria-expanded={open}
         aria-controls="help-chat"
-        aria-label={open ? "Cerrar la ayuda" : "Abrir la ayuda"}
-        className="fixed right-4 bottom-4 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-overlay outline-none transition-[transform,background] duration-200 hover:scale-105 hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-ring/40 sm:right-6 sm:bottom-6"
+        aria-label={open ? "Cerrar la ayuda de Foki" : "Abrir la ayuda de Foki"}
+        className="group fixed right-3 bottom-3 z-40 flex h-24 w-[82px] items-center justify-center rounded-2xl bg-transparent outline-none transition-transform duration-200 hover:scale-105 focus-visible:ring-4 focus-visible:ring-ring/40 sm:right-5 sm:bottom-4"
       >
-        {open ? <X aria-hidden="true" className="size-6" /> : <MessageCircleQuestion aria-hidden="true" className="size-6" />}
+        <MascotAvatar
+          estado={mascotState}
+          className="size-full drop-shadow-[0_10px_18px_rgba(15,23,42,0.28)]"
+        />
+        {open && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-full bg-navy-950 text-white shadow-raised ring-2 ring-background transition-transform group-hover:scale-110"
+          >
+            <X className="size-3.5" strokeWidth={2.5} />
+          </span>
+        )}
       </button>
     </>
   );

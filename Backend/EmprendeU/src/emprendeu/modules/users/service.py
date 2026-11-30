@@ -182,6 +182,19 @@ class UserService:
             raise UserNotFound
         return user
 
+    async def touch_last_access(self, user: Usuario) -> None:
+        """Actualiza `ultimo_acceso` si paso mas de una hora (para detectar ausencia movil)."""
+        moment = datetime.now(UTC)
+        if (
+            user.ultimo_acceso is None
+            or (moment - user.ultimo_acceso).total_seconds() >= 3600
+        ):
+            user.ultimo_acceso = moment
+            await self._repo.commit()
+
+    async def last_access_by_ids(self, ids: list[int]) -> dict[int, datetime | None]:
+        return await self._repo.last_access_by_ids(ids)
+
     async def set_tutorial(self, usuario_id: int, *, completed: bool) -> Usuario:
         """Marca (o reinicia) el tutorial guiado de la web del usuario."""
         user = await self.get_user(usuario_id)

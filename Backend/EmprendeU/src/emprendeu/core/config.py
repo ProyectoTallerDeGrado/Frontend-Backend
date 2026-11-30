@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     # quedan solo en la bandeja de la app (no se envia nada a FCM).
     fcm_credentials_file: str = ""
     fcm_timeout_seconds: float = 10.0
+    # Base publica HTTPS para imagenes de push (avatares de Foki). Si esta vacia usa `web_url`.
+    push_assets_base_url: str = ""
     # URL publica del panel web: va en los correos (informe semanal de bienestar).
     web_url: str = "http://localhost:3000"
 

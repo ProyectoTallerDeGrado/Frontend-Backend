@@ -25,6 +25,8 @@ class FirebasePushMessaging implements PushMessaging {
     title: m.notification?.title,
     body: m.notification?.body,
     route: m.data['ruta'] as String?,
+    kind: m.data['tipo'] as String?,
+    mood: m.data['mood'] as String?,
   );
 
   @override

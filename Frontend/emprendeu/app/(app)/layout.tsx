@@ -37,6 +37,7 @@ const NAV: { label: string; items: Entry[] }[] = [
       { href: "/needs", label: "Necesidades", icon: "needs", permission: "seguimiento:consulta", hideForRole: "emprendedor" },
       { href: "/alerts", label: "Alertas", icon: "alerts", permission: "seguimiento:consulta", hideForRole: "emprendedor" },
       { href: "/health", label: "Salud", icon: "health", permission: "seguimiento:consulta", hideForRole: "emprendedor" },
+      { href: "/notifications", label: "Notificaciones", icon: "notifications", permission: "config:consulta", hideForRole: "emprendedor" },
       { href: "/ecosystem", label: "Portal del ecosistema", icon: "ecosystem", permission: "config:consulta", hideForRole: "emprendedor" },
     ],
   },

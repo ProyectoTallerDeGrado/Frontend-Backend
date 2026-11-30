@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import type { MascotHandle } from "@/components/mascot";
+
 import { MASCOT } from "../content";
-import type { MascotHandle } from "./mascot-refined-scene";
 import { LandingButton } from "./primitives";
 
 /** Comparación estática: encuadre idéntico y referencia superpuesta al 50 %. */
@@ -20,7 +21,7 @@ export function MascotReview() {
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
     let cancelled = false;
-    import("./mascot-refined-scene").then(({ mountMascot }) => {
+    import("@/components/mascot/mascot-refined-scene").then(({ mountMascot }) => {
       if (!cancelled) handleRef.current = mountMascot(canvas, host);
     }).catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; handleRef.current?.dispose(); handleRef.current = null; };

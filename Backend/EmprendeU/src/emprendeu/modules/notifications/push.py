@@ -46,6 +46,7 @@ class PushMessage:
     title: str
     body: str
     data: dict[str, str] = field(default_factory=dict)
+    image_url: str | None = None
 
 
 class PushResult(StrEnum):
@@ -59,7 +60,13 @@ class PushSender(Protocol):
     def configured(self) -> bool: ...
 
     async def send(
-        self, token: str, title: str, body: str, data: dict[str, str]
+        self,
+        token: str,
+        title: str,
+        body: str,
+        data: dict[str, str],
+        *,
+        image_url: str | None = None,
     ) -> PushResult: ...
 
 
@@ -137,7 +144,13 @@ class FcmSender:
             return self._access_token
 
     async def send(
-        self, token: str, title: str, body: str, data: dict[str, str]
+        self,
+        token: str,
+        title: str,
+        body: str,
+        data: dict[str, str],
+        *,
+        image_url: str | None = None,
     ) -> PushResult:
         if self._creds is None:
             return PushResult.FAILED
@@ -145,16 +158,25 @@ class FcmSender:
             "https://fcm.googleapis.com/v1/projects/"
             f"{self._creds['project_id']}/messages:send"
         )
+        notification: dict[str, str] = {"title": title, "body": body}
+        android_notification: dict[str, str] = {"channel_id": ANDROID_CHANNEL}
+        aps: dict[str, Any] = {"sound": "default"}
+        apns: dict[str, Any] = {"payload": {"aps": aps}}
+        if image_url:
+            notification["image"] = image_url
+            android_notification["image"] = image_url
+            aps["mutable-content"] = 1
+            apns["fcm_options"] = {"image": image_url}
         message = {
             "message": {
                 "token": token,
-                "notification": {"title": title, "body": body},
+                "notification": notification,
                 "data": data,
                 "android": {
                     "priority": "high",
-                    "notification": {"channel_id": ANDROID_CHANNEL},
+                    "notification": android_notification,
                 },
-                "apns": {"payload": {"aps": {"sound": "default"}}},
+                "apns": apns,
             }
         }
         try:
@@ -213,7 +235,11 @@ class PushDispatcher:
             for message in messages:
                 for _, token in await repo.tokens_for(list(message.user_ids)):
                     result = await self._sender.send(
-                        token, message.title, message.body, message.data
+                        token,
+                        message.title,
+                        message.body,
+                        message.data,
+                        image_url=message.image_url,
                     )
                     if result is PushResult.INVALID_TOKEN:
                         invalid.append(token)

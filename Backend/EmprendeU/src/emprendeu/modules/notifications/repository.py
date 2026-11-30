@@ -127,3 +127,50 @@ class NotificationRepository:
             await self._session.execute(
                 delete(DispositivoPush).where(DispositivoPush.token.in_(tokens))
             )
+
+    async def device_stats(self) -> tuple[int, int]:
+        """Devuelve `(total_dispositivos, usuarios_unicos_con_push)`."""
+        row = (
+            await self._session.execute(
+                select(
+                    func.count(DispositivoPush.dispositivo_push_id),
+                    func.count(func.distinct(DispositivoPush.usuario_id)),
+                )
+            )
+        ).one()
+        return int(row[0] or 0), int(row[1] or 0)
+
+    async def recent_broadcasts(
+        self, limit: int = 20
+    ) -> list[tuple[str, str, str, str, str | None, int, datetime]]:
+        """Ultimos avisos manuales (`anuncio:*`) agrupados por clave de envio."""
+        rows = await self._session.execute(
+            select(
+                Notificacion.clave,
+                func.max(Notificacion.tipo),
+                func.max(Notificacion.titulo),
+                func.max(Notificacion.cuerpo),
+                func.max(Notificacion.ruta),
+                func.count(func.distinct(Notificacion.usuario_id)),
+                func.min(Notificacion.creada_en),
+            )
+            .where(
+                Notificacion.tipo.like("anuncio:%"),
+                Notificacion.clave.is_not(None),
+            )
+            .group_by(Notificacion.clave)
+            .order_by(func.min(Notificacion.creada_en).desc())
+            .limit(limit)
+        )
+        return [
+            (
+                str(clave),
+                str(tipo),
+                str(titulo),
+                str(cuerpo),
+                ruta,
+                int(destinatarios),
+                enviado_en,
+            )
+            for clave, tipo, titulo, cuerpo, ruta, destinatarios, enviado_en in rows.all()
+        ]

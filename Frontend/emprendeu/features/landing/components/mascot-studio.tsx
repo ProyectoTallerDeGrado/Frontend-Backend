@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import type { MascotHandle } from "@/components/mascot";
+
 import { MASCOT, type MascotState } from "../content";
-import type { MascotHandle } from "./mascot-refined-scene";
+import { motionPaused } from "../stores/motion-store";
 import { LandingButton } from "./primitives";
 
 /** Página `/mascota`: la bombilla en 3D con sus poses animadas y cámara orbital. */
@@ -19,8 +21,15 @@ export function MascotStudio() {
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
     let cancelled = false;
-    import("./mascot-refined-scene").then(({ mountMascot }) => {
-      if (!cancelled) handleRef.current = mountMascot(canvas, host, { animated: true, controls: true, initial: "bienvenida" });
+    import("@/components/mascot/mascot-refined-scene").then(({ mountMascot }) => {
+      if (!cancelled) {
+        handleRef.current = mountMascot(canvas, host, {
+          animated: true,
+          controls: true,
+          initial: "bienvenida",
+          isPaused: motionPaused,
+        });
+      }
     }).catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; handleRef.current?.dispose(); handleRef.current = null; };
   }, []);

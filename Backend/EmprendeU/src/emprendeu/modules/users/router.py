@@ -104,6 +104,7 @@ async def register(body: RegisterRequest, service: UserServiceDep) -> UserOut:
 @auth_router.get("/me", response_model=CurrentUserOut)
 async def me(current: CurrentUserDep, service: UserServiceDep) -> CurrentUserOut:
     user = await service.get_user(current.usuario_id)
+    await service.touch_last_access(user)
     return _current_out(user, current)
 
 
