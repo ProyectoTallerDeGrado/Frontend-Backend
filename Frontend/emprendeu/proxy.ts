@@ -17,7 +17,10 @@ export function proxy(request: NextRequest) {
   if (!isPublic && !request.cookies.has(SESSION_COOKIE)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
-  return NextResponse.next();
+  // El layout privado no conoce la ruta: se la pasamos para poder exigir el cambio de clave.
+  const headers = new Headers(request.headers);
+  headers.set("x-pathname", pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

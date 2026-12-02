@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from emprendeu.modules.notifications import (
     FcmSender,
     PushResult,
+    mood_for_kind,
 )
 
 _KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -101,3 +102,54 @@ async def test_clasifica_tokens_invalidos_y_errores() -> None:
     )
     # Sin credenciales no esta configurado y no intenta nada.
     assert FcmSender(None).configured is False
+
+
+async def test_adjunta_imagen_en_fcm_y_apns_cuando_hay_url() -> None:
+    google = FakeGoogle()
+    sender = _sender(google)
+    img = "https://emprendeu.example.com/brand/foki/triste.png"
+    result = await sender.send(
+        "tok",
+        "Foki te extrana",
+        "Vuelve hoy",
+        {"tipo": "ausencia_media", "mood": "triste", "ruta": "/home"},
+        image_url=img,
+    )
+    assert result is PushResult.SENT
+    msg = google.sent[0]["message"]
+    assert msg["notification"]["image"] == img
+    assert msg["android"]["notification"]["image"] == img
+    assert msg["apns"]["payload"]["aps"]["mutable-content"] == 1
+    assert msg["apns"]["fcm_options"]["image"] == img
+    assert msg["data"]["mood"] == "triste"
+
+
+def test_resuelve_mood_para_tipos_y_anuncios_manuales() -> None:
+    assert mood_for_kind("ausencia_leve") == "esperando"
+    assert mood_for_kind("ausencia_media") == "triste"
+    assert mood_for_kind("ausencia_alta") == "enojado"
+    assert mood_for_kind("etapa_avanzada") == "celebrando"
+    assert mood_for_kind("anuncio:duda") == "duda"
+    assert mood_for_kind("anuncio:invalido") == "bienvenida"
+
+
+async def test_envia_solo_data_para_avatar_nativo_android() -> None:
+    google = FakeGoogle()
+    sender = _sender(google)
+    result = await sender.send(
+        "tok",
+        "Foki te busca",
+        "Tienes una sesion hoy",
+        {"tipo": "ausencia_alta", "mood": "enojado", "ruta": "/home"},
+        image_url="https://emprendeu.example.com/brand/foki/enojado.png",
+        data_only=True,
+    )
+    assert result is PushResult.SENT
+    msg = google.sent[0]["message"]
+    assert "notification" not in msg
+    assert "apns" not in msg
+    assert msg["android"] == {"priority": "high"}
+    assert msg["data"]["titulo"] == "Foki te busca"
+    assert msg["data"]["cuerpo"] == "Tienes una sesion hoy"
+    assert msg["data"]["mood"] == "enojado"
+    assert msg["data"]["ruta"] == "/home"

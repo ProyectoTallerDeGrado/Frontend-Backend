@@ -104,6 +104,7 @@ async def register(body: RegisterRequest, service: UserServiceDep) -> UserOut:
 @auth_router.get("/me", response_model=CurrentUserOut)
 async def me(current: CurrentUserDep, service: UserServiceDep) -> CurrentUserOut:
     user = await service.get_user(current.usuario_id)
+    await service.touch_last_access(user)
     return _current_out(user, current)
 
 
@@ -158,10 +159,12 @@ async def create_user(
     body: UserCreate,
     service: UserServiceDep,
     actor: Annotated[CurrentUser, Depends(require_permission(USERS_CREATE))],
+    mailer: Annotated[Mailer, Depends(get_mailer)],
 ) -> UserCreated:
     user, temporary = await service.create_user(
         actor, body.nombre_completo, body.email, body.rol, body.password
     )
+    await service.send_temporary_password(mailer, user.email, user.nombre, temporary)
     return UserCreated(
         **UserOut.from_model(user).model_dump(), temporary_password=temporary
     )

@@ -232,21 +232,34 @@ async def test_despachador_borra_los_tokens_invalidos(
     session: AsyncSession, make_user
 ) -> None:
     user = await make_user(email="a@test.com")
-    for token in ("bueno-0123456789", "muerto-0123456789"):
+    for token, plataforma, avatar in (
+        ("bueno-0123456789", "android", True),
+        ("muerto-0123456789", "android", False),
+    ):
         await session.execute(
             text(
-                "INSERT INTO cieu.dispositivos_push (usuario_id, token, plataforma) "
-                "VALUES (:u, :t, 'android')"
+                "INSERT INTO cieu.dispositivos_push "
+                "(usuario_id, token, plataforma, soporta_avatar) "
+                "VALUES (:u, :t, :p, :a)"
             ),
-            {"u": user.usuario_id, "t": token},
+            {"u": user.usuario_id, "t": token, "p": plataforma, "a": avatar},
         )
 
     class Sender:
         configured = True
-        sent: list[str] = []
+        sent: list[tuple[str, bool]] = []
 
-        async def send(self, token, title, body, data) -> PushResult:
-            self.sent.append(token)
+        async def send(
+            self,
+            token,
+            title,
+            body,
+            data,
+            *,
+            image_url=None,
+            data_only=False,
+        ) -> PushResult:
+            self.sent.append((token, data_only))
             return PushResult.INVALID_TOKEN if "muerto" in token else PushResult.SENT
 
     @asynccontextmanager
@@ -257,6 +270,97 @@ async def test_despachador_borra_los_tokens_invalidos(
     await PushDispatcher(factory, sender).deliver(
         [PushMessage((user.usuario_id,), "Hola", "Cuerpo")]
     )
-    assert sorted(sender.sent) == ["bueno-0123456789", "muerto-0123456789"]
+    assert sorted(sender.sent) == [
+        ("bueno-0123456789", True),
+        ("muerto-0123456789", False),
+    ]
     left = await session.scalars(text("SELECT token FROM cieu.dispositivos_push"))
     assert list(left) == ["bueno-0123456789"]
+
+
+async def test_difusion_manual_con_cara_de_foki_y_historial(
+    client: AsyncClient, make_user: MakeUser, login
+) -> None:
+    h, vid, _, _, _ = await _world(client, make_user, login)
+    e_id = await _me(client, h["e"])
+
+    # Un emprendedor no puede enviar difusiones ni consultar el resumen admin.
+    assert (
+        await client.get(f"{API}/notifications/broadcasts", headers=h["e"])
+    ).status_code == 403
+    assert (
+        await client.post(
+            f"{API}/notifications/broadcast",
+            json={"titulo": "Hola", "cuerpo": "Prueba", "mood": "feliz"},
+            headers=h["e"],
+        )
+    ).status_code == 403
+
+    r = await client.post(
+        f"{API}/notifications/broadcast",
+        json={
+            "titulo": "Nueva feria universitaria",
+            "cuerpo": "Inscribe tu emprendimiento antes del viernes.",
+            "mood": "celebrando",
+            "alcance": "emprendimiento",
+            "emprendimiento_id": vid,
+            "ruta": "/training",
+        },
+        headers=h["coord"],
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["enviados"] == 1
+    assert r.json()["mood"] == "celebrando"
+    await wait_for_pushes()
+
+    sent = [
+        p for p in _push(client).to(e_id) if p.data.get("tipo") == "anuncio:celebrando"
+    ]
+    assert len(sent) == 1
+    assert sent[0].data["mood"] == "celebrando"
+    assert sent[0].data["ruta"] == "/training"
+
+    ov = await client.get(f"{API}/notifications/broadcasts", headers=h["coord"])
+    assert ov.status_code == 200
+    body = ov.json()
+    assert len(body["envios_recientes"]) == 1
+    assert body["envios_recientes"][0]["mood"] == "celebrando"
+    assert body["envios_recientes"][0]["destinatarios"] == 1
+
+
+async def test_evaluacion_alertas_envia_aviso_ausencia_triste_sin_duplicar(
+    client: AsyncClient, make_user: MakeUser, login, session: AsyncSession
+) -> None:
+    h, vid, _, _, _ = await _world(client, make_user, login)
+    e_id = await _me(client, h["e"])
+    # El limite por defecto es 14 dias: simulamos 16 dias sin actividad ni acceso -> Foki triste.
+    old = datetime.now(UTC) - timedelta(days=16)
+    await session.execute(
+        text(
+            "UPDATE cieu.emprendimiento SET fecha_creacion = :d WHERE emprendimientoid = :v"
+        ),
+        {"d": old, "v": vid},
+    )
+    await session.execute(
+        text("UPDATE cieu.usuario SET ultimo_acceso = :d WHERE usuarioid = :u"),
+        {"d": old, "u": e_id},
+    )
+    await session.commit()
+
+    r1 = await client.post(f"{API}/alerts/evaluate", headers=h["admin"])
+    assert r1.status_code == 200, r1.text
+    await wait_for_pushes()
+    nudges = [
+        p for p in _push(client).to(e_id) if p.data.get("tipo") == "ausencia_media"
+    ]
+    assert len(nudges) == 1
+    assert nudges[0].data["mood"] == "triste"
+
+    # Re-evaluar no duplica el aviso en el mismo ciclo de inactividad.
+    r2 = await client.post(f"{API}/alerts/evaluate", headers=h["admin"])
+    assert r2.status_code == 200
+    await wait_for_pushes()
+    nudges2 = [
+        p for p in _push(client).to(e_id) if p.data.get("tipo") == "ausencia_media"
+    ]
+    assert len(nudges2) == 1

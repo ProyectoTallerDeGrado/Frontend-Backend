@@ -41,8 +41,16 @@ class NotificationsRemoteDataSource {
 
   Future<void> markAllRead() => _dio.post<void>('/notifications/read-all');
 
-  Future<void> registerDevice(String token, String platform) => _dio.put<void>(
+  Future<void> registerDevice(
+    String token,
+    String platform, {
+    bool supportsAvatar = false,
+  }) => _dio.put<void>(
     '/notifications/devices',
-    data: {'token': token, 'plataforma': platform},
+    data: {
+      'token': token,
+      'plataforma': platform,
+      'soporta_avatar': supportsAvatar,
+    },
   );
 }

@@ -18,6 +18,7 @@ _AuthUserDto _$AuthUserDtoFromJson(Map<String, dynamic> json) => _AuthUserDto(
   tutorialCompletadoAt: json['tutorial_completado_at'] == null
       ? null
       : DateTime.parse(json['tutorial_completado_at'] as String),
+  debeCambiarClave: json['debe_cambiar_clave'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$AuthUserDtoToJson(
@@ -30,4 +31,5 @@ Map<String, dynamic> _$AuthUserDtoToJson(
   'rol': instance.rol,
   'permisos': instance.permisos,
   'tutorial_completado_at': instance.tutorialCompletadoAt?.toIso8601String(),
+  'debe_cambiar_clave': instance.debeCambiarClave,
 };

@@ -8,6 +8,7 @@ import '../../../../core/utils/date_format.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../domain/entities/app_notification.dart';
 import '../controllers/notifications_providers.dart';
+import '../widgets/foki_mood_avatar.dart';
 
 /// Bandeja de avisos: mentorías, compromisos, capacitaciones, etapa e insignias.
 class NotificationsScreen extends ConsumerWidget {
@@ -91,16 +92,6 @@ class NotificationsScreen extends ConsumerWidget {
   }
 }
 
-IconData _iconFor(String kind) => switch (kind) {
-  'compromiso_nuevo' || 'recordatorio_compromiso' => Icons.task_alt_rounded,
-  'recomendacion_nueva' => Icons.lightbulb_outline_rounded,
-  'capacitacion_nueva' || 'capacitacion_inscrito' => Icons.school_outlined,
-  'etapa_avanzada' => Icons.trending_up_rounded,
-  'insignia_ganada' => Icons.workspace_premium_outlined,
-  'sesion_cancelada' => Icons.event_busy_outlined,
-  _ => Icons.event_outlined,
-};
-
 class _NotificationTile extends ConsumerWidget {
   const _NotificationTile({required this.notification});
 
@@ -134,19 +125,7 @@ class _NotificationTile extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: n.read ? AppColors.neutralFill : AppColors.blue100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    _iconFor(n.kind),
-                    size: 22,
-                    color: n.read ? AppColors.muted : AppColors.primary,
-                  ),
-                ),
+                FokiMoodAvatar(kind: n.kind, size: 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

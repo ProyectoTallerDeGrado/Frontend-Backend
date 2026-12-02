@@ -83,7 +83,13 @@ class NotificationRepository:
     # --- dispositivos ------------------------------------------------------------
 
     async def upsert_device(
-        self, usuario_id: int, token: str, plataforma: str, moment: datetime
+        self,
+        usuario_id: int,
+        token: str,
+        plataforma: str,
+        moment: datetime,
+        *,
+        soporta_avatar: bool = False,
     ) -> None:
         """Un token pertenece a un solo usuario: si otra cuenta inicia sesion en el
         mismo celular, el token pasa a ella."""
@@ -91,6 +97,7 @@ class NotificationRepository:
             usuario_id=usuario_id,
             token=token,
             plataforma=plataforma,
+            soporta_avatar=soporta_avatar,
             creado_en=moment,
             actualizado_en=moment,
         )
@@ -100,6 +107,7 @@ class NotificationRepository:
                 set_={
                     "usuario_id": stmt.excluded.usuario_id,
                     "plataforma": stmt.excluded.plataforma,
+                    "soporta_avatar": stmt.excluded.soporta_avatar,
                     "actualizado_en": stmt.excluded.actualizado_en,
                 },
             )
@@ -122,8 +130,68 @@ class NotificationRepository:
         )
         return [(u, t) for u, t in rows.all()]
 
+    async def devices_for(
+        self, user_ids: list[int]
+    ) -> list[tuple[int, str, str, bool]]:
+        rows = await self._session.execute(
+            select(
+                DispositivoPush.usuario_id,
+                DispositivoPush.token,
+                DispositivoPush.plataforma,
+                DispositivoPush.soporta_avatar,
+            ).where(DispositivoPush.usuario_id.in_(user_ids))
+        )
+        return [(u, t, p, bool(a)) for u, t, p, a in rows.all()]
+
     async def delete_tokens(self, tokens: list[str]) -> None:
         if tokens:
             await self._session.execute(
                 delete(DispositivoPush).where(DispositivoPush.token.in_(tokens))
             )
+
+    async def device_stats(self) -> tuple[int, int]:
+        """Devuelve `(total_dispositivos, usuarios_unicos_con_push)`."""
+        row = (
+            await self._session.execute(
+                select(
+                    func.count(DispositivoPush.dispositivo_push_id),
+                    func.count(func.distinct(DispositivoPush.usuario_id)),
+                )
+            )
+        ).one()
+        return int(row[0] or 0), int(row[1] or 0)
+
+    async def recent_broadcasts(
+        self, limit: int = 20
+    ) -> list[tuple[str, str, str, str, str | None, int, datetime]]:
+        """Ultimos avisos manuales (`anuncio:*`) agrupados por clave de envio."""
+        rows = await self._session.execute(
+            select(
+                Notificacion.clave,
+                func.max(Notificacion.tipo),
+                func.max(Notificacion.titulo),
+                func.max(Notificacion.cuerpo),
+                func.max(Notificacion.ruta),
+                func.count(func.distinct(Notificacion.usuario_id)),
+                func.min(Notificacion.creada_en),
+            )
+            .where(
+                Notificacion.tipo.like("anuncio:%"),
+                Notificacion.clave.is_not(None),
+            )
+            .group_by(Notificacion.clave)
+            .order_by(func.min(Notificacion.creada_en).desc())
+            .limit(limit)
+        )
+        return [
+            (
+                str(clave),
+                str(tipo),
+                str(titulo),
+                str(cuerpo),
+                ruta,
+                int(destinatarios),
+                enviado_en,
+            )
+            for clave, tipo, titulo, cuerpo, ruta, destinatarios, enviado_en in rows.all()
+        ]

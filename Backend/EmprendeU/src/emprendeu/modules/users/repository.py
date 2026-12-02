@@ -107,6 +107,7 @@ class UserRepository:
         usuario.password_hash = password_hash
         usuario.fecha_actualizacion = moment
         usuario.password_changed_at = moment
+        usuario.debe_cambiar_clave = False
         await self._session.flush()
 
     async def set_user_role(self, usuario: Usuario, rol_id: int) -> None:
@@ -141,6 +142,14 @@ class UserRepository:
         )
         rows = (await self._session.execute(stmt)).all()
         return {r[0]: f"{r[1]} {r[2]}" for r in rows}
+
+    async def last_access_by_ids(self, ids: list[int]) -> dict[int, datetime | None]:
+        if not ids:
+            return {}
+        stmt = select(Usuario.usuario_id, Usuario.ultimo_acceso).where(
+            Usuario.usuario_id.in_(ids)
+        )
+        return {r[0]: r[1] for r in (await self._session.execute(stmt)).all()}
 
     async def stats(self) -> dict[str, int]:
         total = (

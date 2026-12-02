@@ -1,4 +1,5 @@
 import 'package:app_emprendeu/features/notifications/domain/entities/app_notification.dart';
+import 'package:app_emprendeu/features/notifications/presentation/widgets/foki_mood_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,6 +25,18 @@ void main() {
       expect(safeRoute('/mentoring/../admin'), isNull);
       expect(safeRoute(''), isNull);
       expect(safeRoute(null), isNull);
+    });
+  });
+
+  group('fokiMoodForKind', () {
+    test('resuelve expresiones de ausencia, logros y anuncios manuales', () {
+      expect(fokiMoodForKind('ausencia_leve'), 'esperando');
+      expect(fokiMoodForKind('ausencia_media'), 'triste');
+      expect(fokiMoodForKind('ausencia_alta'), 'enojado');
+      expect(fokiMoodForKind('etapa_avanzada'), 'celebrando');
+      expect(fokiMoodForKind('anuncio:duda'), 'duda');
+      expect(fokiMoodForKind('desconocido', explicitMood: 'feliz'), 'feliz');
+      expect(fokiMoodForKind('anuncio:invalido'), 'bienvenida');
     });
   });
 
@@ -97,6 +110,7 @@ void main() {
         ),
       );
       expect(repo.registered, [('fcm-1', 'android')]);
+      expect(repo.registeredAvatarFlags, [true]);
 
       push.refresh.add('fcm-2');
       await settle(tester);
@@ -104,13 +118,16 @@ void main() {
 
       push.foreground.add(
         const PushNotice(
-          title: 'Tienes una mentoría pronto',
-          body: 'Finanzas · 18/11 15:00',
-          route: '/mentoring/session/3',
+          title: 'Foki te extraña por aquí',
+          body: 'Llevas varios días sin entrar.',
+          route: '/home',
+          kind: 'ausencia_media',
+          mood: 'triste',
         ),
       );
       await settle(tester);
-      expect(find.text('Tienes una mentoría pronto'), findsOneWidget);
+      expect(find.text('Foki te extraña por aquí'), findsOneWidget);
+      expect(find.byType(FokiMoodAvatar), findsOneWidget);
       expect(find.widgetWithText(SnackBarAction, 'Ver'), findsOneWidget);
     },
   );

@@ -13,6 +13,8 @@ export const apiUserSchema = z.object({
   fecha_registro: z.string().nullable(),
   /** Cuándo terminó o saltó el tutorial guiado; `null` = se le muestra al entrar. */
   tutorial_completado_at: z.string().nullable().default(null),
+  /** `true` mientras la clave sea una temporal: se obliga a cambiarla antes de seguir. */
+  debe_cambiar_clave: z.boolean().default(false),
   permisos: z.array(z.string()).default([]),
 });
 

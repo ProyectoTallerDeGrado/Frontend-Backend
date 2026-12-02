@@ -46,6 +46,7 @@ class PushMessage:
     title: str
     body: str
     data: dict[str, str] = field(default_factory=dict)
+    image_url: str | None = None
 
 
 class PushResult(StrEnum):
@@ -59,7 +60,14 @@ class PushSender(Protocol):
     def configured(self) -> bool: ...
 
     async def send(
-        self, token: str, title: str, body: str, data: dict[str, str]
+        self,
+        token: str,
+        title: str,
+        body: str,
+        data: dict[str, str],
+        *,
+        image_url: str | None = None,
+        data_only: bool = False,
     ) -> PushResult: ...
 
 
@@ -137,7 +145,14 @@ class FcmSender:
             return self._access_token
 
     async def send(
-        self, token: str, title: str, body: str, data: dict[str, str]
+        self,
+        token: str,
+        title: str,
+        body: str,
+        data: dict[str, str],
+        *,
+        image_url: str | None = None,
+        data_only: bool = False,
     ) -> PushResult:
         if self._creds is None:
             return PushResult.FAILED
@@ -145,18 +160,40 @@ class FcmSender:
             "https://fcm.googleapis.com/v1/projects/"
             f"{self._creds['project_id']}/messages:send"
         )
-        message = {
-            "message": {
-                "token": token,
-                "notification": {"title": title, "body": body},
-                "data": data,
-                "android": {
-                    "priority": "high",
-                    "notification": {"channel_id": ANDROID_CHANNEL},
-                },
-                "apns": {"payload": {"aps": {"sound": "default"}}},
+        if data_only:
+            # Dispositivos Android con servicio nativo (`FokiMessagingService`):
+            # mensaje solo-data de alta prioridad para mostrar la cara de Foki como
+            # avatar a la izquierda (MessagingStyle) incluso con la app cerrada.
+            payload_data = {**data, "titulo": title, "cuerpo": body}
+            message: dict[str, Any] = {
+                "message": {
+                    "token": token,
+                    "data": payload_data,
+                    "android": {"priority": "high"},
+                }
             }
-        }
+        else:
+            notification: dict[str, str] = {"title": title, "body": body}
+            android_notification: dict[str, str] = {"channel_id": ANDROID_CHANNEL}
+            aps: dict[str, Any] = {"sound": "default"}
+            apns: dict[str, Any] = {"payload": {"aps": aps}}
+            if image_url:
+                notification["image"] = image_url
+                android_notification["image"] = image_url
+                aps["mutable-content"] = 1
+                apns["fcm_options"] = {"image": image_url}
+            message = {
+                "message": {
+                    "token": token,
+                    "notification": notification,
+                    "data": data,
+                    "android": {
+                        "priority": "high",
+                        "notification": android_notification,
+                    },
+                    "apns": apns,
+                }
+            }
         try:
             async with self._client() as client:
                 access = await self._token(client)
@@ -211,9 +248,16 @@ class PushDispatcher:
             repo = NotificationRepository(session)
             invalid: list[str] = []
             for message in messages:
-                for _, token in await repo.tokens_for(list(message.user_ids)):
+                for _, token, plataforma, soporta_avatar in await repo.devices_for(
+                    list(message.user_ids)
+                ):
                     result = await self._sender.send(
-                        token, message.title, message.body, message.data
+                        token,
+                        message.title,
+                        message.body,
+                        message.data,
+                        image_url=message.image_url,
+                        data_only=(plataforma == "android" and soporta_avatar),
                     )
                     if result is PushResult.INVALID_TOKEN:
                         invalid.append(token)

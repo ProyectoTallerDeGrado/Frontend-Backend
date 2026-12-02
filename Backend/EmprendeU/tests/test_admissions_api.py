@@ -132,6 +132,8 @@ async def test_admitir_crea_cuenta_emprendimiento_y_es_definitivo(
     assert body["emprendedor_id"] and body["emprendimiento_id"]
     temp = body["temporary_password"]
     assert temp and len(temp) >= 8
+    mailer = client._transport.app.state.fake_mailer  # type: ignore[attr-defined]
+    assert any(to == "lucia@correo.com" and temp in text for to, _, text in mailer.sent)
 
     # la cuenta creada inicia sesion con la clave temporal y ve su emprendimiento
     login_r = await client.post(

@@ -58,6 +58,7 @@ class PushController {
     await _ref.read(registerPushDeviceUseCaseProvider)(
       token,
       messaging.platform,
+      supportsAvatar: messaging.supportsAvatar,
     );
   }
 

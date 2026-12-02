@@ -22,7 +22,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(authControllerProvider, (previous, next) {
     final changed =
         previous?.isLoading != next.isLoading ||
-        (previous?.value == null) != (next.value == null);
+        (previous?.value == null) != (next.value == null) ||
+        previous?.value?.user.debeCambiarClave !=
+            next.value?.user.debeCambiarClave;
     if (changed) refresh.value++;
   });
 
@@ -40,7 +42,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           location == AuthRoutes.register ||
           location == AuthRoutes.forgotPassword ||
           location == AuthRoutes.resetPassword;
-      if (auth.value == null) return isPublic ? null : AuthRoutes.login;
+      final session = auth.value;
+      if (session == null) return isPublic ? null : AuthRoutes.login;
+      // Clave temporal: no se usa la app hasta cambiarla.
+      if (session.user.debeCambiarClave) {
+        return location == AuthRoutes.changePassword
+            ? null
+            : AuthRoutes.changePassword;
+      }
       return (isPublic || location == AuthRoutes.splash)
           ? HomeRoutes.home
           : null;

@@ -19,6 +19,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   LifeBuoy,
+  Megaphone,
   Rocket,
   ShieldCheck,
   SlidersHorizontal,
@@ -53,6 +54,7 @@ const ICONS = {
   training: GraduationCap,
   health: HeartPulse,
   ecosystem: Globe,
+  notifications: Megaphone,
 } satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };

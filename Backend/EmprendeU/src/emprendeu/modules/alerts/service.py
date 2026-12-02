@@ -24,6 +24,7 @@ from emprendeu.modules.audit import AuditService
 from emprendeu.modules.entrepreneurs import EntrepreneurService
 from emprendeu.modules.gamification import GamificationService
 from emprendeu.modules.mentoring import MentoringService
+from emprendeu.modules.notifications import NotificationService
 from emprendeu.modules.users import CurrentUser, build_user_service
 from emprendeu.modules.ventures import VentureService
 
@@ -80,6 +81,7 @@ class AlertService:
         self._mentoring = MentoringService(session)
         self._gamification = GamificationService(session)
         self._assistant = AssistantService(session)  # sin LLM: solo lee sentimiento
+        self._notifications = NotificationService(session)
         self._users = build_user_service(session)
 
     # --- API publica ----------------------------------------------------------
@@ -378,24 +380,41 @@ class AlertService:
         found: dict[str, int] = {}
         moment = now()
 
-        # 1) inactividad
+        # 1) inactividad (alertas del panel + avisos escalonados estilo Duolingo al celular)
         limit = timedelta(days=settings.inactividad_dias)
         venture_ids = await self._ventures.active_venture_ids()
         last = await self.last_activity_by_venture(venture_ids)
+        venture_names = await self._ventures.names_by_ids(venture_ids)
+        members_by_venture = await self._entrepreneurs.members_of_ventures(venture_ids)
+        member_user_ids = sorted(
+            {m.usuario_id for group in members_by_venture.values() for m in group}
+        )
+        last_access = await self._users.last_access_by_ids(member_user_ids)
+
         for vid in venture_ids:
             reference = last.get(vid)
-            if reference is None or moment - reference <= limit:
+            if reference is None:
                 continue
             idle = (moment - reference).days
-            await self._raise(
-                found,
-                existing,
+            if moment - reference > limit:
+                await self._raise(
+                    found,
+                    existing,
+                    vid,
+                    INACTIVITY,
+                    "Emprendimiento sin actividad",
+                    f"Sin actividad relevante hace {idle} dias "
+                    f"(limite configurado: {settings.inactividad_dias}).",
+                    "alta" if idle >= 2 * settings.inactividad_dias else "media",
+                )
+            await self._send_absence_nudges(
                 vid,
-                INACTIVITY,
-                "Emprendimiento sin actividad",
-                f"Sin actividad relevante hace {idle} dias "
-                f"(limite configurado: {settings.inactividad_dias}).",
-                "alta" if idle >= 2 * settings.inactividad_dias else "media",
+                venture_names.get(vid, "tu emprendimiento"),
+                reference,
+                [m.usuario_id for m in members_by_venture.get(vid, [])],
+                last_access,
+                moment,
+                settings.inactividad_dias,
             )
 
         # 2) sentimiento
@@ -437,6 +456,62 @@ class AlertService:
             )
         await self._repo.commit()
         return s.EvaluationResult(creadas=sum(found.values()), por_tipo=found)
+
+    async def _send_absence_nudges(
+        self,
+        venture_id: int,
+        venture_name: str,
+        venture_last: datetime,
+        user_ids: list[int],
+        last_access: dict[int, datetime | None],
+        moment: datetime,
+        inactivity_days: int,
+    ) -> None:
+        """Avisos progresivos estilo Duolingo con la cara de Foki segun dias de ausencia:
+        3 dias (`esperando`), `inactivity_days` (`triste`) y `2 * inactivity_days` (`enojado`).
+        Cada nivel se envia una sola vez por ciclo de inactividad (`clave` con fecha base).
+        """
+        for uid in user_ids:
+            access = last_access.get(uid)
+            effective = (
+                max(venture_last, access) if access is not None else venture_last
+            )
+            idle = (moment - effective).days
+            if idle < 3:
+                continue
+            cycle = effective.date().isoformat()
+            if idle >= 2 * inactivity_days:
+                kind = "ausencia_alta"
+                title = "¡Foki no quiere que se apague tu idea!"
+                body = (
+                    f"Llevas {idle} días sin entrar a {venture_name}. "
+                    "Vuelve hoy y retomemos juntos con un paso rápido."
+                )
+                tier = "alta"
+            elif idle >= inactivity_days:
+                kind = "ausencia_media"
+                title = "Foki te extraña por aquí"
+                body = (
+                    f"Llevas {idle} días sin actividad en {venture_name}. "
+                    "Retoma un reto pequeño hoy para mantener el impulso."
+                )
+                tier = "media"
+            else:
+                kind = "ausencia_leve"
+                title = "¿Todo bien con tu emprendimiento?"
+                body = (
+                    f"Foki te está esperando en {venture_name} "
+                    "para dar el siguiente paso hoy."
+                )
+                tier = "leve"
+            await self._notifications.notify(
+                [uid],
+                kind,
+                title,
+                body,
+                route="/home",
+                key=f"ausencia:{tier}:{venture_id}:{cycle}",
+            )
 
     async def _created_at(self, venture_id: int) -> datetime | None:
         return await self._ventures.created_at(venture_id)

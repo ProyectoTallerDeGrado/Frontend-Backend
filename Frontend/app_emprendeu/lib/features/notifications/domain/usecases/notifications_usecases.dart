@@ -35,6 +35,13 @@ class RegisterPushDeviceUseCase {
   const RegisterPushDeviceUseCase(this._repository);
   final NotificationsRepository _repository;
 
-  Future<Result<void>> call(String token, String platform) =>
-      _repository.registerDevice(token, platform);
+  Future<Result<void>> call(
+    String token,
+    String platform, {
+    bool supportsAvatar = false,
+  }) => _repository.registerDevice(
+    token,
+    platform,
+    supportsAvatar: supportsAvatar,
+  );
 }

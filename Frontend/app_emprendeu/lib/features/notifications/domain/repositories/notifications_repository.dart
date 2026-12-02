@@ -11,5 +11,9 @@ abstract interface class NotificationsRepository {
   Future<Result<void>> markAllRead();
 
   /// Registra el token FCM del celular para la cuenta con sesión abierta.
-  Future<Result<void>> registerDevice(String token, String platform);
+  Future<Result<void>> registerDevice(
+    String token,
+    String platform, {
+    bool supportsAvatar = false,
+  });
 }

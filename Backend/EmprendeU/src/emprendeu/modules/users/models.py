@@ -58,6 +58,12 @@ class Usuario(Base):
         DateTime(timezone=True)
     )
 
+    # True mientras la clave sea una temporal generada por el sistema: los clientes
+    # obligan a cambiarla antes de seguir (se apaga al cambiar o restablecer la clave).
+    debe_cambiar_clave: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
+
     roles: Mapped[list[RolUsuario]] = relationship(back_populates="usuario")
 
 

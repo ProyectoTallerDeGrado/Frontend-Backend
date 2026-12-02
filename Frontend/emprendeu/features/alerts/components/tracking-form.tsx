@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Check, LoaderCircle, Minus, Play, Plus } from "lucide-react";
 
@@ -81,6 +82,32 @@ export function TrackingForm({ initial, canEdit, canEvaluate }: Props) {
           <div className="flex justify-between text-[13px] text-muted-foreground">
             <span>3 días</span>
             <span>30 días</span>
+          </div>
+          <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3.5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+              <span>Avisos automáticos de Foki al celular por ausencia</span>
+              <Link href="/notifications" className="text-primary underline-offset-4 hover:underline">
+                Enviar aviso manual →
+              </Link>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {[
+                ...(draft.inactividad_dias > 3
+                  ? [{ days: "3 días", label: "Esperando", img: "/brand/foki/esperando.png" }]
+                  : []),
+                { days: `${draft.inactividad_dias} días`, label: "Triste", img: "/brand/foki/triste.png" },
+                { days: `${draft.inactividad_dias * 2} días`, label: "Enojado", img: "/brand/foki/enojado.png" },
+              ].map((tier) => (
+                <div key={tier.label} className="flex items-center gap-2 rounded-lg bg-card p-2 border border-border">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Miniatura estática de expresión de Foki. */}
+                  <img src={tier.img} alt="" aria-hidden="true" width={32} height={32} className="size-8 shrink-0 rounded-lg object-cover" />
+                  <div className="min-w-0 leading-tight">
+                    <div className="text-xs font-bold">{tier.days}</div>
+                    <div className="text-[11px] text-muted-foreground">Foki {tier.label.toLowerCase()}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
