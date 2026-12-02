@@ -174,11 +174,27 @@ export const MASCOT = {
   studioStates: MASCOT_MOODS,
   studioTitle: "Conoce a la mascota del CIE-U",
   studioLead: "Arrastra para girarla y usa la rueda o dos dedos para acercarte.",
-  studioLink: "Verla en 3D con animaciones",
   studioBack: "Volver al inicio",
 } as const;
 
 export type { MascotState };
+
+/** Foki flotante de la portada: frases que suelta al hacer clic. */
+export const FLOATING_MASCOT = {
+  buttonLabel: "Pedirle ánimo a Foki",
+  phrases: [
+    "¡Tu idea merece una oportunidad!",
+    "Un paso pequeño hoy también cuenta.",
+    "Habla con un cliente hoy: vas a aprender algo.",
+    "Equivocarte rápido es avanzar rápido.",
+    "No esperes que esté perfecto para mostrarlo.",
+    "Tú puedes. Empieza por lo más simple.",
+    "Cada «no» te acerca a un mejor «sí».",
+    "Los grandes proyectos empezaron como una duda.",
+    "Pide ayuda: emprender en equipo pesa menos.",
+    "¡Sigue así, que vas encendiendo la chispa!",
+  ],
+} as const;
 
 /**
  * Datos de respaldo del portal del ecosistema cuando el backend no está disponible o aún no tiene

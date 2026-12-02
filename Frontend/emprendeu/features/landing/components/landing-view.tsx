@@ -1,15 +1,16 @@
 import { registerFairAction, type PublicEcosystem } from "@/features/ecosystem";
 
 import { FALLBACK_ECOSYSTEM } from "../content";
+import { buildDemoActivities, DEMO_MENTORS, SHOW_DEMO_DATA } from "../demo-data";
 import { AlliesFloating } from "./allies-floating";
 import { AppShowcase } from "./app-showcase";
 import { ApplySteps } from "./apply-steps";
 import { ClosingCta } from "./closing-cta";
 import { Essentials } from "./essentials";
 import { Faq } from "./faq";
+import { FloatingMascot } from "./floating-mascot";
 import { Hero } from "./hero";
 import { JourneySection } from "./journey-section";
-import { MascotReview } from "./mascot-review";
 import { MentorsDirectory } from "./mentors-directory";
 import { MotionToggle } from "./motion-toggle";
 import { PublicCalendar } from "./public-calendar";
@@ -28,7 +29,7 @@ function resolveEcosystem(live: PublicEcosystem | null): PublicEcosystem {
 
 /**
  * Landing pública del CIE-U en tres bloques claros:
- * 1) El programa: Hero → Aliados → El camino (seis fases) → La app → Mascota (pruebas)
+ * 1) El programa: Hero → Aliados → El camino (seis fases) → La app
  * 2) El ecosistema: Docentes y jurados → Agenda pública y ferias
  * 3) Empieza hoy: Lo esencial → Cómo postular → Preguntas → Cierre
  */
@@ -39,7 +40,10 @@ export function LandingView({
   signedIn: boolean;
   ecosystem?: PublicEcosystem | null;
 }) {
-  const data = resolveEcosystem(ecosystem);
+  const resolved = resolveEcosystem(ecosystem);
+  const data = SHOW_DEMO_DATA
+    ? { ...resolved, mentores: DEMO_MENTORS, actividades: buildDemoActivities(new Date()) }
+    : resolved;
 
   return (
     <div className="landing flex min-h-screen flex-col bg-background">
@@ -59,7 +63,6 @@ export function LandingView({
         <AlliesFloating allies={data.aliados} />
         <JourneySection />
         <AppShowcase />
-        <MascotReview />
         <MentorsDirectory mentors={data.mentores} />
         <PublicCalendar activities={data.actividades} onRegisterFair={registerFairAction} />
         <Essentials />
@@ -69,6 +72,7 @@ export function LandingView({
       </main>
       <SiteFooter signedIn={signedIn} />
       <MotionToggle />
+      <FloatingMascot />
     </div>
   );
 }

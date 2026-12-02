@@ -178,7 +178,11 @@ function PortraitPanel({
       )}
       <span
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-t from-navy-950/90 via-navy-950/30 to-transparent opacity-0 transition-opacity duration-500 group-data-[active=true]:opacity-100"
+        className={cn(
+          "absolute inset-0 bg-linear-to-t from-navy-950/90 via-navy-950/30 to-transparent transition-opacity duration-500 group-data-[active=true]:opacity-100",
+          // Con foto, el velo queda también colapsado para que el nombre se lea.
+          mentor.foto_url ? "opacity-100" : "opacity-0",
+        )}
       />
 
       {/* Nombre mientras está colapsado */}
