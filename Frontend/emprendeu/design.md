@@ -53,7 +53,7 @@ El panel creció a 19 secciones; esta revisión lo ordena sin cambiar la marca.
 - **Ritmo de fondos**: navy (hero, camino, cierre) · blanco/claro alternados · azul hielo en «Cómo postular».
 - **Aliados** (`#aliados`, `allies-floating.tsx`): logos circulares que flotan con suavidad (`components/ui/floating-elements.tsx`:
   deriva aleatoria con `requestAnimationFrame`; se detiene con «reducir movimiento» y con «Pausar animaciones»).
-- La sección de la mascota (`#mascota`) no se toca.
+- La mascota no tiene sección propia: Foki flota abajo a la derecha (`floating-mascot.tsx`).
 
 ### Landing pública (`/`) — revisada el 2026-11-15
 
