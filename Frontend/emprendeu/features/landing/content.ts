@@ -26,6 +26,7 @@ export const APP_DOWNLOAD_URL: string | null = null;
 /** Anclas de la cabecera (escritorio y móvil). */
 export const NAV_LINKS = [
   { href: "#camino", label: "El camino" },
+  { href: "#destacados", label: "Destacados" },
   { href: "#mentores", label: "Mentores" },
   { href: "#agenda", label: "Agenda" },
   { href: "#preguntas", label: "Preguntas" },
@@ -33,6 +34,26 @@ export const NAV_LINKS = [
 
 /** Lo que gira alrededor de la idea en el hero. */
 export const ORBIT_LABELS = ["Mentorías", "Coach IA", "Retos y XP", "Capacitaciones", "Comunidad"] as const;
+
+/** Pantalla de carga de la portada (la órbita girando). */
+export const LOADER = {
+  label: "Cargando la página del CIE-U",
+  text: "Poniendo tu idea en órbita",
+} as const;
+
+/** Franja de aliados bajo el hero. */
+export const ALLIES_STRIP = {
+  title: "Con el respaldo de entidades colaboradoras y ONGs",
+} as const;
+
+/** «Emprendedores destacados»: la vitrina del ecosistema (`proyectos`). */
+export const FEATURED = {
+  label: "Hechos en el CIE-U",
+  title: "Emprendedores destacados",
+  lead: "Equipos de estudiantes que empezaron con una idea y hoy la están construyendo, cada uno en su etapa.",
+  hint: "Pasa el cursor por una marca —o tócala— para conocer el proyecto",
+  visit: "Visitar sitio",
+} as const;
 
 /** «El camino»: las seis fases del emprendimiento (solo en la landing; el programa registra cuatro etapas). */
 export const PHASES = [
@@ -198,7 +219,8 @@ export const FLOATING_MASCOT = {
 
 /**
  * Datos de respaldo del portal del ecosistema cuando el backend no está disponible o aún no tiene
- * registros cargados. Los campos de imagen/logo quedan en `null` para mostrar los recuadros de
+ * registros cargados. Las fotos de la vitrina son **de referencia** (Unsplash, `public/brand/showcase/`)
+ * hasta tener las de cada emprendimiento. Los campos de imagen/logo quedan en `null` para mostrar los recuadros de
  * reserva hasta recibir los activos oficiales del CIE-U.
  */
 export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
@@ -273,7 +295,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Sensores de humedad de bajo costo para pequeños agricultores del norte integrado.",
       etapa: "Incubación",
       equipo: "FCEE · UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/agrosensor.jpg",
       sitio_web_url: null,
       orden: 1,
       activo: true,
@@ -286,7 +308,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Aplicación liviana de pedidos y reposición para tiendas de barrio en Santa Cruz.",
       etapa: "Preincubación",
       equipo: "Estudiantes UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/delivery-barrio.jpg",
       sitio_web_url: null,
       orden: 2,
       activo: true,
@@ -299,7 +321,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Tostaduría y barra de café boliviano con trazabilidad directa desde los Yungas.",
       etapa: "Incubación",
       equipo: "FCEE · UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/cafe-altiplano.jpg",
       sitio_web_url: null,
       orden: 3,
       activo: true,
@@ -312,7 +334,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Experiencias de hospedaje boutique con gastronomía cruceña de temporada.",
       etapa: "Crecimiento",
       equipo: "Turismo y Negocios",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/posada-del-oriente.jpg",
       sitio_web_url: null,
       orden: 4,
       activo: true,
@@ -325,7 +347,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Prendas contemporáneas tejidas a mano junto a asociaciones locales de artesanas.",
       etapa: "Crecimiento",
       equipo: "Diseño y Gestión",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/tejidos-andinos.jpg",
       sitio_web_url: null,
       orden: 5,
       activo: true,
@@ -338,7 +360,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Envases biodegradables para gastronomía fabricados con fibra residual de caña de azúcar.",
       etapa: "Preincubación",
       equipo: "FCEE · UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/ecoenvases.jpg",
       sitio_web_url: null,
       orden: 6,
       activo: true,

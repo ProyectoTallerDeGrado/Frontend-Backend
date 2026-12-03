@@ -2,14 +2,16 @@ import { registerFairAction, type PublicEcosystem } from "@/features/ecosystem";
 
 import { FALLBACK_ECOSYSTEM } from "../content";
 import { buildDemoActivities, DEMO_MENTORS, SHOW_DEMO_DATA } from "../demo-data";
-import { AlliesFloating } from "./allies-floating";
+import { AlliesStrip } from "./allies-strip";
 import { AppShowcase } from "./app-showcase";
 import { ApplySteps } from "./apply-steps";
 import { ClosingCta } from "./closing-cta";
 import { Essentials } from "./essentials";
 import { Faq } from "./faq";
+import { FeaturedVentures } from "./featured-ventures";
 import { FloatingMascot } from "./floating-mascot";
 import { Hero } from "./hero";
+import { IntroLoader } from "./intro-loader";
 import { JourneySection } from "./journey-section";
 import { MentorsDirectory } from "./mentors-directory";
 import { MotionToggle } from "./motion-toggle";
@@ -29,7 +31,8 @@ function resolveEcosystem(live: PublicEcosystem | null): PublicEcosystem {
 
 /**
  * Landing pública del CIE-U en tres bloques claros:
- * 1) El programa: Hero → Aliados → El camino (seis fases) → La app
+ * 1) El programa: Hero (órbita ligada al scroll) → Aliados (franja) → El camino (seis fases) →
+ *    Emprendedores destacados → La app
  * 2) El ecosistema: Docentes y jurados → Agenda pública y ferias
  * 3) Empieza hoy: Lo esencial → Cómo postular → Preguntas → Cierre
  */
@@ -51,6 +54,7 @@ export function LandingView({
       <noscript>
         <style>{`[data-anim="pending"] [data-reveal]{opacity:1 !important}`}</style>
       </noscript>
+      <IntroLoader />
       <a
         href="#contenido"
         className="sr-only rounded-xl bg-white px-4 py-3 font-semibold text-navy-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60]"
@@ -60,8 +64,9 @@ export function LandingView({
       <SiteHeader signedIn={signedIn} />
       <main id="contenido" tabIndex={-1} className="outline-none">
         <Hero />
-        <AlliesFloating allies={data.aliados} />
+        <AlliesStrip allies={data.aliados} />
         <JourneySection />
+        <FeaturedVentures projects={data.proyectos} />
         <AppShowcase />
         <MentorsDirectory mentors={data.mentores} />
         <PublicCalendar activities={data.actividades} onRegisterFair={registerFairAction} />

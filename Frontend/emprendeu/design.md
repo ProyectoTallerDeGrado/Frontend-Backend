@@ -40,6 +40,32 @@ El panel creció a 19 secciones; esta revisión lo ordena sin cambiar la marca.
   `on-navy-dim`, `primary-hover`, `on-accent`, `info-foreground`. No queda hex en crudo en el código.
 - El login dice «Panel del personal del CIE-U» (ya no es solo para el administrador).
 
+### Landing pública — aliados en franja y emprendedores destacados (2026-12-03) — prevalece sobre lo que contradiga abajo
+
+Orden: **Hero → Aliados (franja) → El camino → Emprendedores destacados** → La app → Mentores → Agenda y ferias →
+Lo esencial → Cómo postular → Preguntas → Cierre. «El camino» no cambia.
+
+- **Hero centrado** (`hero.tsx`): la órbita va al medio, detrás y al 55 % de opacidad; encima, el titular grande
+  (hasta 104 px, con sombra navy para que se lea), el texto, los botones y la línea de la app, todo centrado. La
+  órbita ya no lleva palabras: el núcleo es un círculo azul y los satélites, círculos pequeños de su color.
+- **Pantalla de carga** (`intro-loader.tsx`, inspirada en neuemontreal.com): mismo fondo navy del hero. No es una
+  capa encima: es la órbita del propio hero, que el CSS fija al centro, pequeña y opaca, mientras gira rápido
+  (WAAPI). Al salir vuelve a su sitio con FLIP, frena hasta quedar quieta y baja a su transparencia mientras entra
+  el texto: una sola órbita, sin relevo. Nunca antes de 0,6 s; la salida dura 1,1 s y la portada queda entera
+  antes de 2 s. Mientras está no hay scroll y Foki (WebGL) espera a que termine (`stores/intro-store.ts`). Con
+  «reducir movimiento» o sin JavaScript no aparece.
+- **Aliados** (`allies-strip.tsx`): franja blanca y delgada, título pequeño en versalitas y lista en bucle horizontal
+  (`.landing-marquee`, dos copias, la segunda `inert`), bordes desvanecidos; se detiene al pasar el cursor y con
+  «Pausar animaciones». Con «reducir movimiento», quieta y en varias líneas. Reemplaza a `allies-floating.tsx`.
+- **Emprendedores destacados** (`#destacados`, `featured-ventures.tsx` + `ventures-grid.tsx`, fondo navy): muro de
+  marcas en cuadrícula (2 columnas en celular, 3 en escritorio) separadas por líneas finas `sky` que se dibujan al
+  entrar cada celda. Mientras no haya logotipos, cada proyecto tiene una marca tipográfica (seis estilos alternos).
+  Al pasar el cursor, las demás marcas se atenúan y salta una tarjeta inclinada con borde coral (solo la foto —o el
+  monograma del sector—, el nombre y la descripción) que sigue al cursor. Las fotos de respaldo son de referencia
+  (`public/brand/showcase/`); en táctil se abre y cierra al tocar, con el
+  teclado al enfocar (Escape cierra). Inspirado en la cuadrícula de marcas de dockyardsocial.com.
+- `ScrollReveal` es la pieza para el resto de secciones cuando se rediseñen.
+
 ### Landing pública — calma visual (2026-11-28) — prevalece sobre lo que contradiga abajo
 
 - **Paleta** (solo en `.landing`, el panel no cambia): navy único `#0a1a44`, azul claro `--sky` para detalles
@@ -51,7 +77,7 @@ El panel creció a 19 secciones; esta revisión lo ordena sin cambiar la marca.
   El teléfono de «La app» conserva su recorrido (lo dispara el scroll).
 - **Tipografía**: Sora semibold, títulos de sección 28–52 px, sin resaltar una palabra con bloque de color.
 - **Ritmo de fondos**: navy (hero, camino, cierre) · blanco/claro alternados · azul hielo en «Cómo postular».
-- **Aliados** (`#aliados`, `allies-floating.tsx`): logos circulares que flotan con suavidad (`components/ui/floating-elements.tsx`:
+- *(Reemplazado el 2026-12-03 por la franja `allies-strip.tsx`)* **Aliados** (`#aliados`, antes `allies-floating.tsx`): logos circulares que flotan con suavidad (`components/ui/floating-elements.tsx`:
   deriva aleatoria con `requestAnimationFrame`; se detiene con «reducir movimiento» y con «Pausar animaciones»).
 - La mascota no tiene sección propia: Foki flota abajo a la derecha (`floating-mascot.tsx`).
 

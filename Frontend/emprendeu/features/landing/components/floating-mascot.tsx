@@ -12,6 +12,7 @@ import {
   SAD_AFTER_MS,
   type MascotIdle,
 } from "../mascot-mood";
+import { useIntroStore } from "../stores/intro-store";
 
 const PHRASE_MS = 5_000;
 
@@ -47,6 +48,8 @@ export function FloatingMascot() {
   }, [phrase, clicks]);
 
   const state = resolveFloatingMascotState({ attended, speaking: phrase !== null, idle });
+  // Foki (WebGL) se monta cuando termina la pantalla de carga: crear la escena 3D trabaría la entrada.
+  const introDone = useIntroStore((s) => s.done);
 
   function cheer() {
     phraseIndex.current = nextPhraseIndex(phraseIndex.current, FLOATING_MASCOT.phrases.length, Math.random());
@@ -54,6 +57,8 @@ export function FloatingMascot() {
     setIdle("awake");
     setClicks((n) => n + 1);
   }
+
+  if (!introDone) return null;
 
   return (
     <>

@@ -151,6 +151,9 @@ consumidos desde componentes cliente.
     avanza con el scroll vertical (escenario `sticky`, solo `lg` y sin «reducir movimiento»; si no, láminas apiladas).
     Tarjetas de cristal que alternan arriba y abajo de una línea que serpentea (SVG medido en `journey-track.tsx`) y se ilumina hasta el punto de lectura; cada fase y su nodo se encienden al llegar la luz (`data-lit`). Es solo de la landing: el programa (backend, app, panel) sigue con cuatro etapas.
   - El **h1 del hero entra con CSS** (`.landing-rise`/`.landing-pop` en `globals.css`), no con JS.
+  - **Pantalla de carga** (`intro-loader.tsx`): la órbita girando que, al cargar, viaja hasta la del hero (máx. 2 s).
+  - (2026-12-03) Tras el hero va la franja de **aliados** (`allies-strip.tsx`) y, tras «El camino», **Emprendedores destacados** (`featured-ventures.tsx` +
+    `ventures-grid.tsx`: muro de marcas con tarjeta que salta al pasar el cursor; `#destacados`, datos de `proyectos`). Revelado al hacer scroll: `ScrollReveal` (`scroll-reveal.tsx`) + `[data-reveal]`.
   - **«Pausar animaciones»**: `stores/motion-store.ts` (zustand) + `components/motion-toggle.tsx`. Los bucles
     de anime.js se registran con `ambient([...])`; los temporizadores consultan `motionPaused()`; los
     bucles CSS llevan `.landing-ambient` (`html[data-motion="paused"]`).

@@ -20,9 +20,9 @@ const SATELLITES: { label: (typeof ORBIT_LABELS)[number]; ring: 0 | 1 | 2; angle
 ];
 
 /**
- * Sistema orbital del hero: el núcleo «Tu idea», tres anillos y satélites con lo que da el CIE-U.
- * Solo CSS: cada brazo gira a la velocidad de su anillo (el ángulo inicial es un retraso negativo) y la
- * etiqueta contrarrota para quedar derecha. Los bucles llevan `.landing-ambient` (se pausan).
+ * Sistema orbital del hero, detrás del titular: el núcleo (la idea), tres anillos y, como círculos pequeños del
+ * color de cada uno, los satélites con lo que da el CIE-U. Solo CSS: cada brazo gira a la velocidad de su anillo
+ * (el ángulo inicial es un retraso negativo). Los bucles llevan `.landing-ambient` (se pausan).
  */
 export function OrbitSystem() {
   return (
@@ -43,11 +43,10 @@ export function OrbitSystem() {
         ))}
       </svg>
 
-      {/* Núcleo: la idea. */}
-      <div aria-hidden="true" className="absolute top-1/2 left-1/2 flex size-[30%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-center text-white shadow-glow-primary">
-        <span className="font-heading text-[clamp(15px,2.4vw,22px)] leading-tight font-semibold">Tu idea</span>
-      </div>
+      {/* Núcleo: la idea (sin texto: el titular del hero va encima). */}
+      <div aria-hidden="true" className="absolute top-1/2 left-1/2 size-[30%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-glow-primary" />
 
+      {/* Satélites: círculos pequeños del color de cada cosa que da el CIE-U, sin palabras. */}
       <div aria-hidden="true" className="absolute inset-0">
         {SATELLITES.map((s) => {
           const ring = RINGS[s.ring];
@@ -58,19 +57,10 @@ export function OrbitSystem() {
               className="landing-ambient pointer-events-none absolute inset-0 animate-[orbit-spin_var(--p)_linear_infinite]"
               style={{ "--p": `${ring.period}s`, animationDelay: offset } as React.CSSProperties}
             >
-              <div className="absolute left-1/2" style={{ top: `${50 - (ring.r / 600) * 100}%` }}>
-                <span className="absolute -translate-x-1/2 -translate-y-1/2">
-                  <span
-                    className={cn(
-                      "landing-ambient inline-flex animate-[orbit-spin-reverse_var(--p)_linear_infinite] items-center rounded-full px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap sm:text-sm",
-                      s.tone,
-                    )}
-                    style={{ animationDelay: offset }}
-                  >
-                    {s.label}
-                  </span>
-                </span>
-              </div>
+              <span
+                className={cn("absolute left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full sm:size-5", s.tone)}
+                style={{ top: `${50 - (ring.r / 600) * 100}%` }}
+              />
             </div>
           );
         })}
