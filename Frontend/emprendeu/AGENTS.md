@@ -162,9 +162,10 @@ consumidos desde componentes cliente.
     estructurados `FAQPage` desde el mismo `FAQ` de `content.ts`.
   - **Menú móvil** (`components/mobile-menu.tsx`, cliente): bajo `lg` reemplaza los enlaces de la
     cabecera; se cierra al elegir o con Escape. «Pausar animaciones» muestra solo el icono bajo `sm`.
-  - **Mascota 3D** (three.js cargado solo en el cliente): la sección `#mascota` de la landing (`mascot-review.tsx`)
-    usa `mascot-refined-scene.ts` en pose fija (`bienvenida`, para comparar con la referencia) y enlaza a **`/mascota`**
-    (`MascotStudio`, ruta pública en `proxy.ts`), que monta la misma escena con `{ animated: true, controls: true }`:
+  - **Mascota 3D** (three.js cargado solo en el cliente): en la landing, Foki flota abajo a la derecha
+    (`floating-mascot.tsx`, lógica en `mascot-mood.ts`): feliz con el mouse encima, frase motivadora al clic, descansa
+    a los 30 s sin atención y se pone triste a los 2 min. **`/mascota`**
+    (`MascotStudio`, ruta pública en `proxy.ts`, sin enlaces) monta la misma escena con `{ animated: true, controls: true }`:
     cámara orbital (`OrbitControls`) y `setEstado(estado)` con nueve poses procedurales (sin clips) basadas en las
     imágenes de referencia: `bienvenida`, `feliz` (manos en la cintura, sonrisa amplia y estrella 3D de 4 puntas sobre
     el rayo central), `celebrando` (salto con pie levantado y boca abierta), `pensando` (puño en el mentón), `duda`
@@ -177,6 +178,8 @@ consumidos desde componentes cliente.
     pie). Las poses (`POSES`) se interpolan con amortiguación y cada una añade su bucle (respiración, parpadeo,
     saltos, ondas de los brazos). Respeta «Pausar animaciones» y el movimiento reducido (la pose se alcanza, pero sin
     oscilar). `mascot.tsx` y `mascot-scene.ts` son la versión procedural anterior, sin uso.
+  - **Datos de demostración** (temporales): con `SHOW_DEMO_DATA` en `features/landing/demo-data.ts`, mentores y agenda
+    son ficticios aunque el backend responda. Ponerlo en `false` antes de publicar datos reales.
   - La portada **no depende del backend**: si `getSession()` falla, se muestra como sin sesión.
   `proxy.ts` deja públicas la ruta exacta `/` y sus metadatos (`/opengraph-image`, `/icon.png`,
   `/robots.txt`, `/sitemap.xml`).
