@@ -48,11 +48,29 @@ export const ALLIES_STRIP = {
 
 /** «Emprendedores destacados»: la vitrina del ecosistema (`proyectos`). */
 export const FEATURED = {
+  /** El puente desde «El camino»: la línea sigue y lleva a los destacados. */
+  bridge: {
+    label: "Del potencial a la realidad",
+    titleLines: ["Algunos ya hicieron", "realidad sus ideas."],
+    text: "El camino no termina aquí.",
+  },
   label: "Hechos en el CIE-U",
-  title: "Emprendedores destacados",
+  titleLines: ["Emprendedores", "destacados."],
   lead: "Equipos de estudiantes que empezaron con una idea y hoy la están construyendo, cada uno en su etapa.",
-  hint: "Pasa el cursor por una marca —o tócala— para conocer el proyecto",
+  showDetails: "Ver la descripción del proyecto",
+  hideDetails: "Ocultar la descripción del proyecto",
   visit: "Visitar sitio",
+} as const;
+
+/** «Agenda pública y ferias» (`public-calendar.tsx`). */
+export const AGENDA = {
+  title: "Agenda pública y ferias.",
+  lead: "Descubre las convocatorias, capacitaciones y ferias que pueden impulsar tu emprendimiento.",
+  upcoming: "Próximos eventos",
+  empty: "No hay eventos próximos por ahora.",
+  open: "Ver el detalle del día",
+  /** Leyenda del calendario, en el orden en que se muestra. */
+  legend: { convocatoria: "Convocatorias", evento: "Talleres y eventos", feria: "Ferias" },
 } as const;
 
 /** «El camino»: las seis fases del emprendimiento (solo en la landing; el programa registra cuatro etapas). */

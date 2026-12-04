@@ -42,28 +42,62 @@ El panel creció a 19 secciones; esta revisión lo ordena sin cambiar la marca.
 
 ### Landing pública — aliados en franja y emprendedores destacados (2026-12-03) — prevalece sobre lo que contradiga abajo
 
-Orden: **Hero → Aliados (franja) → El camino → Emprendedores destacados** → La app → Mentores → Agenda y ferias →
+Orden: **Hero (se transforma en el camino) → El camino → Emprendedores destacados (la línea sigue) → Aliados (franja)** → La app → Mentores → Agenda y ferias →
 Lo esencial → Cómo postular → Preguntas → Cierre. «El camino» no cambia.
 
-- **Hero centrado** (`hero.tsx`): la órbita va al medio, detrás y al 55 % de opacidad; encima, el titular grande
-  (hasta 104 px, con sombra navy para que se lea), el texto, los botones y la línea de la app, todo centrado. La
-  órbita ya no lleva palabras: el núcleo es un círculo azul y los satélites, círculos pequeños de su color.
+- **Hero centrado + «Orbit Zoom / Orbit Morphing»** (`hero.tsx`, `hooks/use-hero-morph.ts`, geometría pura en
+  `hero-morph.ts`): la órbita (SVG, `orbit-system.tsx`) va al medio, detrás y al 55 % de opacidad; encima, el titular
+  grande, el texto y los botones, centrados. Satélites: círculos pequeños de su color, sin palabras. En `lg` sin
+  «reducir movimiento» la sección mide 400vh con escenario `sticky` y el scroll real lleva la transformación (se
+  detiene si se detiene el scroll y se invierte al subir): 0–15 % quieto · 15–40 % la órbita y el núcleo crecen, los
+  satélites se separan, el titular sube (parallax) y el resto se apaga · 40–65 % la órbita desborda la pantalla, el
+  titular se va y los anillos se deforman · 65–85 % los anillos se pliegan sobre la línea punteada de «El camino» y
+  los satélites (y un sexto punto que nace del núcleo) vuelan a sus nodos; el núcleo y el resplandor se apagan ·
+  80–100 % **fusión**: encima aparece una copia del primer cuadro de «El camino» (título, Fase I, línea y nodo) y lo
+  de la órbita se funde con ella: los anillos de fuera se apagan antes y el interior, ya sobre la línea, toma su trazo
+  (blanco al 16 %, 2 px, punteado «3 9» que se abre desde continuo); el punto que se posa en el nodo visible se viste
+  de nodo apagado (navy, borde blanco al 30 %, 7 px). La sección se monta sobre «El camino» (`-mb-[100vh]`, `z-20`, sin clics salvo el
+  escenario), así que en 100 % «El camino» real está justo debajo, idéntico, y el escenario del hero se oculta: no hay
+  costura y desde ahí la tira corre de lado como siempre. La línea y los nodos se miden del DOM de «El camino» (se
+  vuelven a medir si cambia de tamaño); si no están, cae en un camino propio dibujado en coral. El enlace «El camino»
+  del menú lleva justo a ese cuadro. En celular: hero quieto con el giro ambiental.
 - **Pantalla de carga** (`intro-loader.tsx`, inspirada en neuemontreal.com): mismo fondo navy del hero. No es una
   capa encima: es la órbita del propio hero, que el CSS fija al centro, pequeña y opaca, mientras gira rápido
   (WAAPI). Al salir vuelve a su sitio con FLIP, frena hasta quedar quieta y baja a su transparencia mientras entra
   el texto: una sola órbita, sin relevo. Nunca antes de 0,6 s; la salida dura 1,1 s y la portada queda entera
-  antes de 2 s. Mientras está no hay scroll y Foki (WebGL) espera a que termine (`stores/intro-store.ts`). Con
+  antes de 2 s. Sale en **cada** carga, también al recargar a mitad de la página: un script en línea desactiva la
+  restauración del scroll y vuelve arriba; si la URL trae un ancla (`/#destacados`), al terminar se va a esa sección.
+  Mientras está no hay scroll y Foki (WebGL) espera a que termine (`stores/intro-store.ts`). Con
   «reducir movimiento» o sin JavaScript no aparece.
 - **Aliados** (`allies-strip.tsx`): franja blanca y delgada, título pequeño en versalitas y lista en bucle horizontal
   (`.landing-marquee`, dos copias, la segunda `inert`), bordes desvanecidos; se detiene al pasar el cursor y con
   «Pausar animaciones». Con «reducir movimiento», quieta y en varias líneas. Reemplaza a `allies-floating.tsx`.
-- **Emprendedores destacados** (`#destacados`, `featured-ventures.tsx` + `ventures-grid.tsx`, fondo navy): muro de
-  marcas en cuadrícula (2 columnas en celular, 3 en escritorio) separadas por líneas finas `sky` que se dibujan al
+- **Emprendedores destacados** (`#destacados`, `featured-ventures.tsx` + `featured-bridge.tsx` + `ventures-grid.tsx`).
+  **Final de «El camino»** (`journey-track.tsx`, cola `TAIL` de 1,2 pantallas tras la tira): la línea entra al cierre
+  por el hueco entre el título y el texto, pasa bajo «Un solo camino.» —que empieza en blanco y se pinta de coral
+  a su paso (`[data-fill]`, degradado recortado al texto con `--fill`)— y baja por la derecha hasta salir por abajo.
+  Empieza con un **puente desde «El camino»** (`hooks/use-featured-bridge.ts`, mismo modo fijado que el hero: `lg`
+  sin «reducir movimiento», escenario `sticky` de 320vh): la línea coral entra arriba a la derecha (donde salió la de
+  «El camino», mismo margen y radio), va a la izquierda, baja por ese lado, rodea
+  «Del potencial a la realidad / Algunos ya hicieron realidad sus ideas. / El camino no termina aquí.» y baja a un
+  nodo; la vista baja, el nodo crece en un círculo blanco con borde coral colgado de la línea, con «Hechos en el
+  CIE-U / Emprendedores destacados.» dentro, y el círculo crece hasta cubrir la pantalla. El título sube, entra el
+  texto y la cuadrícula sube sobre el blanco (`-mt-[46vh]`). Todo ligado al scroll y reversible. En celular o con
+  «reducir movimiento»: bloque navy con la línea ya dibujada y el nodo, y debajo el título sobre blanco.
+  Luego, **sobre blanco**, el muro de
+  marcas en cuadrícula (2 columnas en celular, 3 en escritorio) separadas por líneas finas navy al 15 % que se dibujan al
   entrar cada celda. Mientras no haya logotipos, cada proyecto tiene una marca tipográfica (seis estilos alternos).
-  Al pasar el cursor, las demás marcas se atenúan y salta una tarjeta inclinada con borde coral (solo la foto —o el
-  monograma del sector—, el nombre y la descripción) que sigue al cursor. Las fotos de respaldo son de referencia
+  Al pasar el cursor, las demás marcas se atenúan y salta una tarjeta inclinada que sigue al cursor: foto a sangre
+  (o monograma sobre degradado), sector arriba, nombre y subsector abajo y un botón redondo coral con flecha en la
+  esquina. Al quedarse encima (o al tocar la flecha) la foto se oscurece y sube la descripción. Sin texto de ayuda. Las fotos de respaldo son de referencia
   (`public/brand/showcase/`); en táctil se abre y cierra al tocar, con el
   teclado al enfocar (Escape cierra). Inspirado en la cuadrícula de marcas de dockyardsocial.com.
+- **Agenda pública y ferias** (`#agenda`, `public-calendar.tsx`, textos en `AGENDA` de `content.ts`): dos columnas.
+  Izquierda, tarjeta blanca con el mes (flechas), los días con actividades en celeste con su marca de tipo, hoy en
+  azul y la leyenda abajo. Derecha, «Próximos eventos» (hasta 3): fecha en cuadro, tipo, título y hora; el primero en
+  navy. Al pasar el cursor (o enfocar) un evento se abre en tarjeta: la fecha se vuelve la foto de referencia del
+  tipo (`public/brand/agenda/`, Unsplash), el tipo una etiqueta, y aparecen descripción, fecha, hora y lugar con
+  iconos; la flecha de la esquina abre el detalle del día (con el registro a ferias).
 - `ScrollReveal` es la pieza para el resto de secciones cuando se rediseñen.
 
 ### Landing pública — calma visual (2026-11-28) — prevalece sobre lo que contradiga abajo

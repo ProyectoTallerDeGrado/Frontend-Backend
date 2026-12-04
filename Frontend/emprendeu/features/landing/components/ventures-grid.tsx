@@ -22,7 +22,7 @@ const REST_TILT = [-7, 6, -4, 8, -6, 5];
 
 /**
  * Marca tipográfica del proyecto mientras no tenga logotipo propio: seis estilos que se alternan para que la
- * cuadrícula se lea como un muro de marcas distintas, todos con la paleta de la landing.
+ * cuadrícula se lea como un muro de marcas distintas, todos con la paleta de la landing (sobre blanco).
  */
 function Wordmark({ project, variant }: { project: ShowcaseProject; variant: number }) {
   const Icon = SECTOR_ICONS[project.sector];
@@ -36,26 +36,26 @@ function Wordmark({ project, variant }: { project: ShowcaseProject; variant: num
       );
     case 1:
       return (
-        <span className="font-heading text-[clamp(18px,2.4vw,32px)] font-semibold tracking-tight text-sky lowercase italic">
+        <span className="font-heading text-[clamp(18px,2.4vw,32px)] font-semibold tracking-tight text-primary lowercase italic">
           {project.nombre}
         </span>
       );
     case 2:
       return (
         <span className="flex flex-col items-center">
-          <span className="bg-white px-3 py-1 font-heading text-[clamp(13px,1.8vw,22px)] font-black tracking-tight text-navy-950 uppercase">
+          <span className="bg-navy-950 px-3 py-1 font-heading text-[clamp(13px,1.8vw,22px)] font-black tracking-tight text-white uppercase">
             {project.nombre}
           </span>
           {project.subsector && (
-            <span className="mt-2 text-[10px] font-semibold tracking-[.2em] text-on-navy-faint uppercase">{project.subsector}</span>
+            <span className="mt-2 text-[10px] font-semibold tracking-[.2em] text-muted-foreground uppercase">{project.subsector}</span>
           )}
         </span>
       );
     case 3:
       return (
         <span className="flex flex-col items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-full border-2 border-sky/60">
-            <Icon aria-hidden="true" className="size-5 text-sky" strokeWidth={1.75} />
+          <span className="flex size-12 items-center justify-center rounded-full border-2 border-primary/50">
+            <Icon aria-hidden="true" className="size-5 text-primary" strokeWidth={1.75} />
           </span>
           <span className="text-sm font-semibold tracking-[.28em] uppercase">{project.nombre}</span>
         </span>
@@ -68,43 +68,96 @@ function Wordmark({ project, variant }: { project: ShowcaseProject; variant: num
       );
     default:
       return (
-        <span className="font-heading text-[clamp(15px,2.2vw,30px)] font-black tracking-tight text-transparent uppercase [-webkit-text-stroke:1.5px_var(--sky)]">
+        <span className="font-heading text-[clamp(15px,2.2vw,30px)] font-black tracking-tight text-transparent uppercase [-webkit-text-stroke:1.5px_var(--primary)]">
           {project.nombre}
         </span>
       );
   }
 }
 
-/** Tarjeta que salta sobre la celda: solo la foto (o el monograma del sector), el nombre y la descripción. */
+/**
+ * Tarjeta que salta sobre la celda: solo la foto a sangre y un botón redondo con flecha en la esquina. La
+ * flecha muestra (y vuelve a ocultar) el resto: la foto se oscurece y aparecen el sector, el nombre, el rubro y
+ * la descripción. Al salir de la tarjeta vuelve a quedar solo la foto.
+ */
 function VentureCard({ project, id }: { project: ShowcaseProject; id: string }) {
+  const [details, setDetails] = useState(false);
   const sector = SECTOR_BY_KEY[project.sector];
+  const shown = "opacity-0 transition-opacity duration-500 group-data-[details]/card:opacity-100";
   return (
     <div
       id={id}
-      className="w-[min(16rem,94%)] overflow-hidden rounded-2xl border-4 border-accent-bright bg-card text-left text-ink-2 shadow-overlay"
+      data-details={details ? "" : undefined}
+      onPointerLeave={() => setDetails(false)}
+      className="group/card relative aspect-[4/5] w-[min(17rem,94%)] overflow-hidden rounded-2xl bg-navy-950 text-left text-white shadow-overlay"
     >
       {project.imagen_url ? (
         // eslint-disable-next-line @next/next/no-img-element -- Imágenes administrables desde el panel.
-        <img src={project.imagen_url} alt="" className="aspect-[16/10] w-full object-cover" />
+        <img
+          src={project.imagen_url}
+          alt=""
+          className={cn(
+            "absolute inset-0 size-full object-cover transition-[filter,scale] duration-500 ease-out",
+            "group-data-[details]/card:scale-105 group-data-[details]/card:brightness-[.35]",
+          )}
+        />
       ) : (
-        <div className={cn("flex aspect-[16/7] items-center justify-center border-b font-heading text-4xl font-semibold", sector.frameClass)}>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-primary to-navy-950 font-heading text-6xl font-bold text-white/25"
+        >
           {initialsOf(project.nombre)}
         </div>
       )}
-      <div className="p-4 sm:p-5">
-        <p className="font-heading text-lg font-semibold text-navy-950">{project.nombre}</p>
-        <p className="mt-1 text-sm leading-relaxed">{project.resumen}</p>
-        {project.sitio_web_url && (
-          <a
-            href={project.sitio_web_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
-          >
-            {FEATURED.visit}
-            <ArrowUpRight className="size-3.5" />
-          </a>
+      {/* Degradado para que el texto se lea sobre cualquier foto. */}
+      <div aria-hidden="true" className={cn("absolute inset-0 bg-linear-to-t from-navy-950/90 via-navy-950/10 to-navy-950/40", shown)} />
+
+      <p className={cn("absolute top-5 left-5 text-xs font-semibold tracking-wide", shown)}>{sector.label}</p>
+      <button
+        type="button"
+        aria-label={details ? FEATURED.hideDetails : FEATURED.showDetails}
+        aria-pressed={details}
+        onClick={() => setDetails((v) => !v)}
+        className="absolute top-3.5 right-3.5 flex size-11 items-center justify-center rounded-full bg-accent-bright text-white shadow-cta outline-none transition-[rotate,scale] duration-300 hover:scale-105 focus-visible:ring-3 focus-visible:ring-white/70 group-data-[details]/card:rotate-45"
+      >
+        <ArrowUpRight aria-hidden="true" className="size-5" />
+      </button>
+
+      <div
+        className={cn(
+          "absolute inset-x-0 bottom-0 translate-y-3 p-5 opacity-0 transition-[opacity,translate] duration-500 ease-out",
+          "group-data-[details]/card:translate-y-0 group-data-[details]/card:opacity-100",
         )}
+      >
+        <p className="font-heading text-[26px] leading-tight font-bold tracking-[-.02em]">{project.nombre}</p>
+        {project.subsector && <p className="mt-1 text-sm font-medium text-white/85">{project.subsector}</p>}
+        {/* La descripción sube abriendo su fila (0fr → 1fr). */}
+        <div
+          className={cn(
+            "grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-out group-data-[details]/card:grid-rows-[1fr]",
+          )}
+        >
+          <div className="overflow-hidden">
+            <p
+              className={cn(
+                "pt-3 text-sm leading-relaxed text-white/90 opacity-0 transition-opacity delay-150 duration-500 group-data-[details]/card:opacity-100",
+              )}
+            >
+              {project.resumen}
+            </p>
+            {project.sitio_web_url && (
+              <a
+                href={project.sitio_web_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-0.5 text-xs font-semibold text-sky hover:underline"
+              >
+                {FEATURED.visit}
+                <ArrowUpRight aria-hidden="true" className="size-3.5" />
+              </a>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -167,15 +220,15 @@ export function VenturesGrid({ projects }: { projects: ShowcaseProject[] }) {
             }}
             className="group relative flex min-h-36 items-center justify-center px-3 py-8 text-center hover:z-20 has-[:focus-visible]:z-20 data-[open]:z-20 sm:min-h-44"
           >
-            <span aria-hidden="true" data-line="y" className={cn("absolute top-0 right-0 bottom-0 w-px bg-sky/35", line.right)} />
-            <span aria-hidden="true" data-line="x" className={cn("absolute right-0 bottom-0 left-0 h-px bg-sky/35", line.bottom)} />
+            <span aria-hidden="true" data-line="y" className={cn("absolute top-0 right-0 bottom-0 w-px bg-navy-950/15", line.right)} />
+            <span aria-hidden="true" data-line="x" className={cn("absolute right-0 bottom-0 left-0 h-px bg-navy-950/15", line.bottom)} />
 
             <button
               type="button"
               aria-expanded={isOpen}
               aria-controls={cardId}
               onClick={() => touch && setOpen(isOpen ? null : project.proyecto_vitrina_id)}
-              className="rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-sky/60"
+              className="rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-primary/50"
             >
               <span data-wordmark className="block transition-[opacity,scale] duration-300 group-hover:scale-95">
                 <Wordmark project={project} variant={i} />

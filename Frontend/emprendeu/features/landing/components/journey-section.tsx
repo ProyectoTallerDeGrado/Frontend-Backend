@@ -103,11 +103,22 @@ export function JourneySection() {
         >
           <Container className="lg:motion-safe:px-0">
             <h2 className="font-heading text-[clamp(32px,5vw,64px)] leading-[1] font-bold tracking-[-.03em]">
-              {JOURNEY.outroLines.map((line, i) => (
-                <span key={line} className={i === JOURNEY.outroLines.length - 1 ? "block text-accent-bright" : "block"}>
-                  {line}
-                </span>
-              ))}
+              {JOURNEY.outroLines.map((line, i) =>
+                i === JOURNEY.outroLines.length - 1 ? (
+                  // Con movimiento empieza en blanco y se pinta de coral cuando la luz pasa por debajo (`--fill`).
+                  <span
+                    key={line}
+                    data-fill
+                    className="block text-accent-bright lg:motion-safe:bg-[linear-gradient(90deg,var(--accent-bright)_var(--fill,0px),white_var(--fill,0px))] lg:motion-safe:bg-clip-text lg:motion-safe:text-transparent"
+                  >
+                    {line}
+                  </span>
+                ) : (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ),
+              )}
             </h2>
             <p className="mt-6 max-w-[42ch] text-lg leading-relaxed text-on-navy-muted">{JOURNEY.outroText}</p>
             <LandingButton href="/apply" size="lg" className="mt-9">

@@ -1,70 +1,96 @@
-import { cn } from "@/lib/utils";
-
-import { ORBIT_LABELS } from "../content";
-
-/** Radio de cada anillo en unidades del viewBox (600 × 600, centro en 300) y su vuelta completa en segundos. */
-const RINGS = [
-  { r: 120, period: 60, dashed: false },
-  { r: 195, period: 90, dashed: true },
-  { r: 270, period: 130, dashed: false },
-] as const;
-
-/** Satélites: etiqueta, anillo y ángulo inicial (grados, 0 = arriba). */
-const SATELLITES: { label: (typeof ORBIT_LABELS)[number]; ring: 0 | 1 | 2; angle: number; tone: string }[] = [
-  // Ningún satélite va en el anillo interior: ahí la etiqueta tapaba el «Tu idea» del núcleo.
-  { label: "Retos y XP", ring: 1, angle: 46, tone: "bg-primary text-white ring-1 ring-white/30" },
-  { label: "Mentorías", ring: 1, angle: -48, tone: "bg-white text-navy-950" },
-  { label: "Comunidad", ring: 1, angle: 140, tone: "bg-navy-900 text-white ring-1 ring-white/30" },
-  { label: "Coach IA", ring: 2, angle: 220, tone: "bg-accent-bright text-on-accent" },
-  { label: "Capacitaciones", ring: 2, angle: 28, tone: "bg-navy-900 text-white ring-1 ring-white/30" },
-];
+import { CORE_R, DOT_R, PHASE_COUNT, RINGS, restingRing, restingSat, SATELLITES } from "../hero-morph";
 
 /**
- * Sistema orbital del hero, detrás del titular: el núcleo (la idea), tres anillos y, como círculos pequeños del
- * color de cada uno, los satélites con lo que da el CIE-U. Solo CSS: cada brazo gira a la velocidad de su anillo
- * (el ángulo inicial es un retraso negativo). Los bucles llevan `.landing-ambient` (se pausan).
+ * Órbita del hero en una caja de 600 × 600 (SVG): anillos, núcleo (la idea) y los satélites como círculos
+ * pequeños del color de cada cosa que da el CIE-U. Este marcado es el estado de reposo (lo pinta el servidor);
+ * `useHeroMorph` lo mueve en cada cuadro: el giro, el zoom con el scroll y la transformación en «El camino»
+ * (por eso trae ya el camino, el punto que nace del núcleo y los seis nodos, ocultos). Los elementos se
+ * marcan con `data-*` para que el hook los encuentre.
  */
 export function OrbitSystem() {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[560px] select-none">
       <svg aria-hidden="true" viewBox="0 0 600 600" className="absolute inset-0 size-full overflow-visible">
-        {RINGS.map((ring) => (
-          <circle
+        <defs>
+          <radialGradient id="hero-core-glow">
+            <stop offset="55%" stopColor="var(--primary)" stopOpacity=".55" />
+            <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Núcleo: la idea, con su resplandor. */}
+        <g data-core>
+          <circle cx="300" cy="300" r={CORE_R * 1.45} fill="url(#hero-core-glow)" />
+          <circle cx="300" cy="300" r={CORE_R} fill="var(--primary)" />
+        </g>
+
+        {RINGS.map((ring, i) => (
+          <path
             key={ring.r}
-            cx="300"
-            cy="300"
-            r={ring.r}
+            data-ring={i}
+            d={restingRing(i)}
             fill="none"
             stroke="currentColor"
-            strokeOpacity={ring.dashed ? 0.35 : 0.22}
+            strokeOpacity={ring.opacity}
             strokeWidth="1.5"
             strokeDasharray={ring.dashed ? "4 9" : undefined}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
           />
         ))}
-      </svg>
 
-      {/* Núcleo: la idea (sin texto: el titular del hero va encima). */}
-      <div aria-hidden="true" className="absolute top-1/2 left-1/2 size-[30%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-glow-primary" />
+        {/* El camino que se dibuja al final (mismo trazo coral que «El camino»). */}
+        <path
+          data-wave
+          d=""
+          fill="none"
+          stroke="var(--accent-bright)"
+          strokeWidth="3"
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray="1"
+          strokeDashoffset="1"
+          vectorEffect="non-scaling-stroke"
+          className="[filter:drop-shadow(0_0_6px_var(--accent-bright))]"
+        />
 
-      {/* Satélites: círculos pequeños del color de cada cosa que da el CIE-U, sin palabras. */}
-      <div aria-hidden="true" className="absolute inset-0">
-        {SATELLITES.map((s) => {
-          const ring = RINGS[s.ring];
-          const offset = `${-(((s.angle % 360) + 360) % 360 / 360) * ring.period}s`;
+        {/* Los seis nodos de las fases, con el estilo de los de «El camino». */}
+        <g data-nodes opacity="0">
+          {Array.from({ length: PHASE_COUNT }, (_, k) => (
+            <circle
+              key={k}
+              data-node={k}
+              data-lit="false"
+              cx="300"
+              cy="300"
+              r="6"
+              strokeWidth="2"
+              vectorEffect="non-scaling-stroke"
+              className="fill-navy-950 stroke-white/30 transition-[fill,stroke] duration-500 data-[lit=true]:fill-accent-bright data-[lit=true]:stroke-white"
+            />
+          ))}
+        </g>
+
+        {SATELLITES.map((s, i) => {
+          const at = restingSat(i);
           return (
-            <div
-              key={s.label}
-              className="landing-ambient pointer-events-none absolute inset-0 animate-[orbit-spin_var(--p)_linear_infinite]"
-              style={{ "--p": `${ring.period}s`, animationDelay: offset } as React.CSSProperties}
-            >
-              <span
-                className={cn("absolute left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full sm:size-5", s.tone)}
-                style={{ top: `${50 - (ring.r / 600) * 100}%` }}
-              />
-            </div>
+            <circle
+              key={i}
+              data-sat={i}
+              cx={at.x.toFixed(1)}
+              cy={at.y.toFixed(1)}
+              r={DOT_R}
+              fill={s.fill}
+              stroke={s.stroke}
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+              className="transition-[fill,stroke] duration-300 data-[landed=true]:fill-navy-950 data-[landed=true]:stroke-white/30 data-[landed=true]:stroke-2"
+            />
           );
         })}
-      </div>
+        {/* La sexta fase: nace del núcleo durante la transformación. */}
+        <circle data-born cx="300" cy="300" r="0" fill="white" />
+      </svg>
     </div>
   );
 }

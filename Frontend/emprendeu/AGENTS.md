@@ -151,9 +151,15 @@ consumidos desde componentes cliente.
     avanza con el scroll vertical (escenario `sticky`, solo `lg` y sin «reducir movimiento»; si no, láminas apiladas).
     Tarjetas de cristal que alternan arriba y abajo de una línea que serpentea (SVG medido en `journey-track.tsx`) y se ilumina hasta el punto de lectura; cada fase y su nodo se encienden al llegar la luz (`data-lit`). Es solo de la landing: el programa (backend, app, panel) sigue con cuatro etapas.
   - El **h1 del hero entra con CSS** (`.landing-rise`/`.landing-pop` en `globals.css`), no con JS.
+  - **Hero «Orbit Zoom + Orbit Morphing»** (`hero.tsx` + `hooks/use-hero-morph.ts` + `hero-morph.ts`): escenario `sticky`
+    de 400vh (solo `lg` sin «reducir movimiento») en el que la órbita, con el scroll real, crece, desborda la pantalla y se
+    funde con el primer cuadro de «El camino» (la sección se superpone a `#camino` con `-mb-[100vh]`, mide su línea y
+    nodos y muestra una copia inerte de su escenario hasta que el real queda debajo). Detalle en `design.md`.
   - **Pantalla de carga** (`intro-loader.tsx`): la órbita girando que, al cargar, viaja hasta la del hero (máx. 2 s).
-  - (2026-12-03) Tras el hero va la franja de **aliados** (`allies-strip.tsx`) y, tras «El camino», **Emprendedores destacados** (`featured-ventures.tsx` +
-    `ventures-grid.tsx`: muro de marcas con tarjeta que salta al pasar el cursor; `#destacados`, datos de `proyectos`). Revelado al hacer scroll: `ScrollReveal` (`scroll-reveal.tsx`) + `[data-reveal]`.
+  - (2026-12-03) Tras «El camino» van **Emprendedores destacados** (`featured-ventures.tsx`: puente `featured-bridge.tsx` +
+    `hooks/use-featured-bridge.ts`, donde la línea del camino sigue y su nodo se abre en un círculo blanco que cubre la
+    pantalla; luego `ventures-grid.tsx` sobre blanco: muro de marcas con tarjeta que salta al pasar el cursor;
+    `#destacados`, datos de `proyectos`) y la franja de **aliados** (`allies-strip.tsx`). Revelado al hacer scroll: `ScrollReveal` (`scroll-reveal.tsx`) + `[data-reveal]`.
   - **«Pausar animaciones»**: `stores/motion-store.ts` (zustand) + `components/motion-toggle.tsx`. Los bucles
     de anime.js se registran con `ambient([...])`; los temporizadores consultan `motionPaused()`; los
     bucles CSS llevan `.landing-ambient` (`html[data-motion="paused"]`).

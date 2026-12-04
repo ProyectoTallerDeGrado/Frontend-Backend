@@ -28,12 +28,26 @@ const NOSCRIPT_CSS = [
 ].join("");
 
 /**
+ * Corre mientras se lee el HTML, antes de que el navegador restaure el scroll: al recargar a mitad de la página
+ * no se salta hasta allá, se vuelve arriba para que se vea la pantalla de carga y la órbita llegue a su sitio.
+ * Con «reducir movimiento» no hay pantalla de carga y el navegador restaura el scroll como siempre.
+ */
+const TOP_SCRIPT =
+  'try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){history.scrollRestoration="manual";scrollTo({top:0,behavior:"instant"})}}catch(e){}';
+
+/** Vuelve arriba del todo, sin animación (el CSS de la página tiene `scroll-behavior: smooth`). */
+const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+
+/**
  * Pantalla de carga de la portada (al estilo de neuemontreal.com). No es una capa encima del hero: es el
  * propio hero con todo oculto menos su órbita, que el CSS (`globals.css`) fija al centro, reducida y con los
  * satélites y el núcleo como círculos. Aquí solo se la hace girar y, al salir, se la devuelve a su sitio con
  * FLIP: se mide dónde está (centro, reducida), se suelta a su lugar y se anima desde la diferencia. El giro
  * frena hasta quedar derecho justo al llegar, mientras los círculos se abren en etiquetas y aparece el resto.
  * Una sola órbita de principio a fin: sin relevo ni fundido, por eso la transición es continua.
+ *
+ * Cada carga (también al recargar a mitad de la página) empieza arriba: `TOP_SCRIPT` desactiva la restauración
+ * del scroll y, si la URL traía un ancla, se va a ella al terminar.
  *
  * Este componente es el texto de abajo y el interruptor de estado (`data-leaving`). Con «reducir
  * movimiento» no hay pantalla de carga; sin JavaScript, `NOSCRIPT_CSS` la deshace.
@@ -49,6 +63,10 @@ export function IntroLoader() {
       finish();
       return;
     }
+    // Por si el navegador alcanzó a mover el scroll (o la URL trae un ancla): la carga siempre empieza arriba.
+    // El ancla no se pierde: al terminar se va a esa sección.
+    const hash = window.location.hash;
+    toTop();
     const orbit = document.querySelector<HTMLElement>("[data-hero-orbit] > *");
     const spin = orbit?.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: SPIN_MS, iterations: Infinity });
 
@@ -63,6 +81,8 @@ export function IntroLoader() {
       window.removeEventListener("load", onLoad);
       const loader = ref.current;
 
+      // La órbita aterriza en el hero, arriba: el destino del FLIP se mide con el scroll en 0.
+      toTop();
       if (orbit && loader) {
         // First: la órbita al centro, reducida (el giro no mueve su centro).
         const first = orbit.getBoundingClientRect();
@@ -97,6 +117,8 @@ export function IntroLoader() {
       exitTimer = window.setTimeout(() => {
         setGone(true);
         finish();
+        const target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+        target?.scrollIntoView({ behavior: "instant", block: "start" });
       }, EXIT_MS);
     };
     // La salida se lanza en un momento libre del hilo principal y al inicio de un cuadro, para que no tropiece
@@ -128,6 +150,7 @@ export function IntroLoader() {
 
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: TOP_SCRIPT }} />
       <noscript>
         <style>{NOSCRIPT_CSS}</style>
       </noscript>

@@ -31,8 +31,8 @@ function resolveEcosystem(live: PublicEcosystem | null): PublicEcosystem {
 
 /**
  * Landing pública del CIE-U en tres bloques claros:
- * 1) El programa: Hero (órbita ligada al scroll) → Aliados (franja) → El camino (seis fases) →
- *    Emprendedores destacados → La app
+ * 1) El programa: Hero (la órbita se transforma en el camino con el scroll) → El camino (seis fases) →
+ *    Emprendedores destacados (la línea del camino sigue y se abre en un círculo) → Aliados (franja) → La app
  * 2) El ecosistema: Docentes y jurados → Agenda pública y ferias
  * 3) Empieza hoy: Lo esencial → Cómo postular → Preguntas → Cierre
  */
@@ -64,9 +64,9 @@ export function LandingView({
       <SiteHeader signedIn={signedIn} />
       <main id="contenido" tabIndex={-1} className="outline-none">
         <Hero />
-        <AlliesStrip allies={data.aliados} />
         <JourneySection />
         <FeaturedVentures projects={data.proyectos} />
+        <AlliesStrip allies={data.aliados} />
         <AppShowcase />
         <MentorsDirectory mentors={data.mentores} />
         <PublicCalendar activities={data.actividades} onRegisterFair={registerFairAction} />
