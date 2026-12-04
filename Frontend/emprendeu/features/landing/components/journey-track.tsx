@@ -11,11 +11,23 @@ const FOCUS = 0.55;
 /** Distancia en px entre el borde de una tarjeta y su nodo en la línea. */
 const NODE_GAP = 26;
 
+/** Scroll extra (en altos de pantalla) al final: la luz pasa bajo «Un solo camino» y baja por la derecha. */
+const TAIL = 1.2;
+
+/**
+ * Por dónde baja la línea al salir (px desde el borde derecho) y el radio de su curva: los mismos que usa el
+ * puente de «Emprendedores destacados» (`use-featured-bridge.ts`), que la recibe arriba a la derecha.
+ */
+const exitInset = (w: number) => Math.max(64, 0.07 * w);
+const exitRadius = (w: number, h: number) => Math.min(140, 0.12 * w, 0.12 * h);
+
 type Geometry = { d: string; w: number; h: number; nodes: { x: number; y: number; stem: number }[] };
 
 /**
  * Recorrido horizontal ligado al scroll: la sección mide lo que haga falta para que el scroll vertical
- * desplace la tira de láminas de un extremo al otro, mientras el escenario queda fijo. Una línea
+ * desplace la tira de láminas de un extremo al otro, mientras el escenario queda fijo, más una cola (`TAIL`) en
+ * la que la luz pasa bajo «Un solo camino» (que se pinta de coral a su paso, `[data-fill]`) y baja por la
+ * derecha hacia «Emprendedores destacados». Una línea
  * serpenteante une las fases y se ilumina hasta el punto de lectura; cada fase y su nodo se encienden al
  * llegar la luz. Fuera de ese modo (celular, movimiento reducido) no hay movimiento: las láminas se apilan
  * con CSS y todas se ven encendidas.
@@ -24,10 +36,11 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
   const outer = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLSpanElement>(null);
   const lit = useRef<SVGPathElement>(null);
   const base = useRef<SVGPathElement>(null);
   const samples = useRef<{ len: number[]; x: number[]; total: number }>({ len: [], x: [], total: 0 });
+  /** Scroll extra del final (px) y dónde empieza, en x de la tira, la línea que se pinta («Un solo camino»). */
+  const tail = useRef({ extra: 0, fillLeft: 0 });
   const refresh = useRef<() => void>(() => {});
   const [geom, setGeom] = useState<Geometry | null>(null);
 
@@ -35,8 +48,7 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
     const o = outer.current;
     const st = stage.current;
     const tr = track.current;
-    const b = bar.current;
-    if (!o || !st || !tr || !b) return;
+    if (!o || !st || !tr) return;
     const mq = window.matchMedia(PINNED);
     let frame = 0;
     const phases = () => Array.from(tr.querySelectorAll<HTMLElement>("[data-phase]"));
@@ -52,22 +64,30 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
       });
     };
 
+    const fill = () => tr.querySelector<HTMLElement>("[data-fill]");
+
     const update = () => {
       if (!mq.matches) return;
       const dist = Math.max(0, tr.scrollWidth - st.clientWidth);
-      const span = o.offsetHeight - window.innerHeight;
-      const p = span > 0 ? Math.min(1, Math.max(0, -o.getBoundingClientRect().top / span)) : 0;
+      const { extra, fillLeft } = tail.current;
+      // Primero la tira corre de lado (`p`); al llegar al final, la luz sigue sola por la cola (`q`).
+      const raw = Math.max(0, -o.getBoundingClientRect().top);
+      const p = dist > 0 ? Math.min(1, raw / dist) : 1;
+      const q = extra > 0 ? Math.min(1, Math.max(0, (raw - dist) / extra)) : 0;
       tr.style.transform = `translate3d(${-p * dist}px,0,0)`;
-      b.style.transform = `scaleX(${p})`;
 
-      // Hasta dónde llega la luz: el largo de la curva cuya x alcanza el punto de lectura.
+      // Hasta dónde llega la luz: el largo de la curva cuya x alcanza el punto de lectura y, en la cola, el resto.
       const focus = p * dist + st.clientWidth * FOCUS;
       const { len, x, total } = samples.current;
       const path = lit.current;
       if (path && total > 0 && x.length > 0) {
         let i = x.findIndex((px) => px >= focus);
         if (i === -1) i = x.length - 1;
-        path.style.strokeDashoffset = String(total - len[i]);
+        const reach = len[i] + (total - len[i]) * q;
+        path.style.strokeDashoffset = String(total - reach);
+        // «Un solo camino» se pinta de coral hasta donde pasó la luz por debajo.
+        const head = x[Math.min(x.length - 1, Math.round(reach / 4))];
+        fill()?.style.setProperty("--fill", `${Math.max(0, head - fillLeft)}px`);
       }
       setLit(nodes().map((n) => Number(n.dataset.x) <= focus));
     };
@@ -75,13 +95,15 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
     const measure = () => {
       if (!mq.matches) {
         o.style.height = "";
+        fill()?.style.removeProperty("--fill");
         tr.style.transform = "";
-        b.style.transform = "";
         setGeom(null);
         setLit(phases().map(() => true));
         return;
       }
-      o.style.height = `${Math.max(0, tr.scrollWidth - st.clientWidth) + window.innerHeight}px`;
+      const dist = Math.max(0, tr.scrollWidth - st.clientWidth);
+      const extra = Math.round(TAIL * window.innerHeight);
+      o.style.height = `${dist + window.innerHeight + extra}px`;
 
       // Camino que pasa por el borde de cada fase que mira a la línea central.
       const box = tr.getBoundingClientRect();
@@ -98,12 +120,23 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
       const last = tr.querySelector("[data-outro]")?.getBoundingClientRect();
       const startX = first ? first.right - box.left : 0;
       const endX = last ? last.left - box.left : box.width;
-      const all = [{ x: startX, y: mid }, ...pts, { x: endX, y: mid }];
+      // La línea entra al cierre por el hueco entre el título y el texto, pasa bajo «Un solo camino» y, ya en el
+      // último cuadro, dobla y baja por la derecha hasta salir por abajo (ahí la recibe el puente).
+      const title = tr.querySelector("[data-outro] h2")?.getBoundingClientRect();
+      const text = tr.querySelector("[data-outro] p")?.getBoundingClientRect();
+      const gapY = title && text ? (title.bottom + text.top) / 2 - box.top : mid;
+      const all = [{ x: startX, y: mid }, ...pts, { x: endX, y: gapY }];
       let d = `M ${all[0].x} ${all[0].y}`;
       for (let i = 1; i < all.length; i++) {
         const mx = (all[i - 1].x + all[i].x) / 2;
         d += ` C ${mx} ${all[i - 1].y} ${mx} ${all[i].y} ${all[i].x} ${all[i].y}`;
       }
+      const w = st.clientWidth;
+      const right = dist + w - exitInset(w);
+      const r = exitRadius(w, window.innerHeight);
+      d += ` H ${right - r} Q ${right} ${gapY} ${right} ${gapY + r} V ${box.height + 12}`;
+      const f = fill()?.getBoundingClientRect();
+      tail.current = { extra, fillLeft: f ? f.left - box.left : 0 };
       setGeom({ d, w: box.width, h: box.height, nodes: pts });
     };
 
@@ -192,9 +225,6 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
             </svg>
           )}
           {children}
-        </div>
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-1 bg-white/10 lg:motion-safe:block">
-          <span ref={bar} className="block size-full origin-left scale-x-0 bg-accent-bright" />
         </div>
       </div>
     </div>

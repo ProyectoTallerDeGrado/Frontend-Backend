@@ -8,6 +8,25 @@ import type { PublicEcosystem } from "@/features/ecosystem";
  */
 
 /** Etiquetas de acción: una sola forma de decir cada cosa en toda la página. */
+/** Última sección: quiénes somos, dónde estamos y redes oficiales del CIE-U. */
+export const ABOUT = {
+  eyebrow: "Quiénes somos",
+  title: "CIE-U",
+  fullName: "Centro de Innovación y Emprendimiento Universitario",
+  text: "Somos el centro de emprendimiento de la Facultad de Ciencias Económicas y Empresariales. Acompañamos a estudiantes de la UAGRM a convertir sus ideas en emprendimientos reales, con preincubación, asesores, capacitaciones y una red de aliados.",
+  placeTitle: "Dónde estamos",
+  place: "Facultad de Ciencias Económicas y Empresariales (FCEE) · UAGRM · Santa Cruz de la Sierra, Bolivia",
+  photoAlt: "Espacio de coworking del CIE-U en la FCEE, con el escudo de la facultad y el letrero «Coworking»",
+  photoCaption: "Nuestro espacio de coworking en la FCEE.",
+  socialTitle: "Síguenos",
+  social: {
+    facebook: "https://www.facebook.com/profile.php?id=61559919075754",
+    instagram: "https://www.instagram.com/cieu.fcee/?hl=es-la",
+    youtube: "https://www.youtube.com/@CIEU-FCEE",
+    email: "cieu.fcee@uagrm.edu.bo",
+  },
+} as const;
+
 export const CTA = {
   apply: "Postula tu emprendimiento",
   applyShort: "Postular",
@@ -26,6 +45,7 @@ export const APP_DOWNLOAD_URL: string | null = null;
 /** Anclas de la cabecera (escritorio y móvil). */
 export const NAV_LINKS = [
   { href: "#camino", label: "El camino" },
+  { href: "#destacados", label: "Destacados" },
   { href: "#mentores", label: "Mentores" },
   { href: "#agenda", label: "Agenda" },
   { href: "#preguntas", label: "Preguntas" },
@@ -33,6 +53,46 @@ export const NAV_LINKS = [
 
 /** Lo que gira alrededor de la idea en el hero. */
 export const ORBIT_LABELS = ["Mentorías", "Coach IA", "Retos y XP", "Capacitaciones", "Comunidad"] as const;
+
+/** Pantalla de carga de la portada (la órbita girando). */
+export const LOADER = {
+  label: "Cargando la página del CIE-U",
+  text: "Poniendo tu idea en órbita",
+} as const;
+
+/** Franja de aliados bajo el hero. */
+export const ALLIES_STRIP = {
+  title: "Con el respaldo de entidades colaboradoras y ONGs",
+} as const;
+
+/** «Emprendedores destacados»: la vitrina del ecosistema (`proyectos`). */
+export const FEATURED = {
+  /** El puente desde «El camino»: la línea sigue y lleva a los destacados. */
+  bridge: {
+    label: "Del potencial a la realidad",
+    titleLines: ["Algunos ya hicieron", "realidad sus ideas."],
+    text: "El camino no termina aquí.",
+  },
+  label: "Hechos en el CIE-U",
+  titleLines: ["Emprendedores", "destacados."],
+  lead: "Equipos de estudiantes que empezaron con una idea y hoy la están construyendo, cada uno en su etapa.",
+  showDetails: "Ver la descripción del proyecto",
+  hideDetails: "Ocultar la descripción del proyecto",
+  visit: "Visitar sitio",
+} as const;
+
+/** «Agenda pública y ferias» (`public-calendar.tsx`). */
+export const AGENDA = {
+  title: "Agenda pública y ferias.",
+  lead: "Descubre las convocatorias, capacitaciones y ferias que pueden impulsar tu emprendimiento.",
+  upcoming: "Próximos eventos",
+  empty: "No hay eventos próximos por ahora.",
+  open: "Ver el detalle del día",
+  details: "Detalles",
+  placeTbd: "Lugar por confirmar",
+  /** Leyenda del calendario, en el orden en que se muestra. */
+  legend: { convocatoria: "Convocatorias", evento: "Talleres y eventos", feria: "Ferias" },
+} as const;
 
 /** «El camino»: las seis fases del emprendimiento (solo en la landing; el programa registra cuatro etapas). */
 export const PHASES = [
@@ -116,13 +176,38 @@ export type AppFeatureKey = (typeof APP_FEATURES)[number]["key"];
 export const PHONE_TABS = ["Inicio", "Camino", "Coach", "Mentorías", "Perfil"] as const;
 
 /** «Lo esencial»: solo datos confirmados. Fechas de convocatoria y contacto se agregan cuando el CIE-U los dé. */
-export const ESSENTIALS = [
-  { term: "Costo", detail: "Gratis. Postular y participar en el programa no cuesta nada." },
-  { term: "Para quién", detail: "Estudiantes de la UAGRM, solos o con su equipo." },
-  { term: "Tu idea", detail: "Puede estar verde: la preincubación existe para validarla." },
-  { term: "Qué necesitas", detail: "Un celular para la app del emprendedor. El coach IA funciona también sin internet." },
-  { term: "Dónde", detail: "En el CIE-U de la FCEE, UAGRM, Santa Cruz." },
-] as const;
+/**
+ * «Lo que necesitas saber» (`essentials.tsx`): cinco escenas de tipografía gigante y el cierre «TÚ.».
+ * Solo condiciones confirmadas por el CIE-U.
+ */
+export const ESSENTIALS = {
+  title: "Lo que necesitas saber.",
+  lead: "Antes de postular, lo práctico.",
+  scenes: [
+    {
+      big: "0 Bs.",
+      title: "El costo no es una barrera.",
+      text: "Postular y participar en el programa es completamente gratis.",
+    },
+    { big: "UAGRM", title: "Tu talento tiene un lugar.", text: "Participa individualmente o con tu equipo." },
+    {
+      big: "1 idea.",
+      title: "No necesitas tenerlo todo resuelto.",
+      text: "La preincubación existe para ayudarte a validar tu idea.",
+    },
+    {
+      big: "1 app.",
+      title: "Tu camino, en tu bolsillo.",
+      text: "Un celular para utilizar la aplicación del emprendedor. El Coach IA también funciona sin internet.",
+    },
+    {
+      big: "CIE-U",
+      title: "Aquí comienza tu historia.",
+      text: "Facultad de Ciencias Económicas y Empresariales · UAGRM · Santa Cruz.",
+    },
+  ],
+  final: { big: "TÚ.", text: "El siguiente punto del camino eres tú." },
+} as const;
 
 export const APPLY_STEPS = [
   {
@@ -198,7 +283,8 @@ export const FLOATING_MASCOT = {
 
 /**
  * Datos de respaldo del portal del ecosistema cuando el backend no está disponible o aún no tiene
- * registros cargados. Los campos de imagen/logo quedan en `null` para mostrar los recuadros de
+ * registros cargados. Las fotos de la vitrina son **de referencia** (Unsplash, `public/brand/showcase/`)
+ * hasta tener las de cada emprendimiento. Los campos de imagen/logo quedan en `null` para mostrar los recuadros de
  * reserva hasta recibir los activos oficiales del CIE-U.
  */
 export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
@@ -273,7 +359,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Sensores de humedad de bajo costo para pequeños agricultores del norte integrado.",
       etapa: "Incubación",
       equipo: "FCEE · UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/agrosensor.jpg",
       sitio_web_url: null,
       orden: 1,
       activo: true,
@@ -286,7 +372,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Aplicación liviana de pedidos y reposición para tiendas de barrio en Santa Cruz.",
       etapa: "Preincubación",
       equipo: "Estudiantes UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/delivery-barrio.jpg",
       sitio_web_url: null,
       orden: 2,
       activo: true,
@@ -299,7 +385,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Tostaduría y barra de café boliviano con trazabilidad directa desde los Yungas.",
       etapa: "Incubación",
       equipo: "FCEE · UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/cafe-altiplano.jpg",
       sitio_web_url: null,
       orden: 3,
       activo: true,
@@ -312,7 +398,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Experiencias de hospedaje boutique con gastronomía cruceña de temporada.",
       etapa: "Crecimiento",
       equipo: "Turismo y Negocios",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/posada-del-oriente.jpg",
       sitio_web_url: null,
       orden: 4,
       activo: true,
@@ -325,7 +411,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Prendas contemporáneas tejidas a mano junto a asociaciones locales de artesanas.",
       etapa: "Crecimiento",
       equipo: "Diseño y Gestión",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/tejidos-andinos.jpg",
       sitio_web_url: null,
       orden: 5,
       activo: true,
@@ -338,7 +424,7 @@ export const FALLBACK_ECOSYSTEM: PublicEcosystem = {
       resumen: "Envases biodegradables para gastronomía fabricados con fibra residual de caña de azúcar.",
       etapa: "Preincubación",
       equipo: "FCEE · UAGRM",
-      imagen_url: null,
+      imagen_url: "/brand/showcase/ecoenvases.jpg",
       sitio_web_url: null,
       orden: 6,
       activo: true,

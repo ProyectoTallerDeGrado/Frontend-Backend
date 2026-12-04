@@ -5,7 +5,6 @@ import {
   fieldErrors,
   forgotPasswordSchema,
   loginSchema,
-  registerSchema,
   resetPasswordSchema,
 } from "./auth-schemas";
 
@@ -24,22 +23,6 @@ describe("loginSchema", () => {
   it("recorta el correo y lo valida", () => {
     expect(loginSchema.parse({ email: "  a@b.co ", password: "x" }).email).toBe("a@b.co");
     expect(loginSchema.safeParse({ email: "no-es-correo", password: "x" }).success).toBe(false);
-  });
-});
-
-describe("registerSchema", () => {
-  const base = { name: "Ana Pérez", email: "ana@uagrm.edu.bo", password: "clave-larga-1", confirmPassword: "clave-larga-1" };
-
-  it("acepta datos correctos", () => {
-    expect(registerSchema.safeParse(base).success).toBe(true);
-  });
-
-  it("exige 8 caracteres y que coincidan", () => {
-    const short = registerSchema.safeParse({ ...base, password: "corta", confirmPassword: "corta" });
-    expect(short.success).toBe(false);
-    const different = registerSchema.safeParse({ ...base, confirmPassword: "otra-clave-9" });
-    expect(different.success).toBe(false);
-    if (!different.success) expect(fieldErrors(different.error).confirmPassword).toBe("Las contraseñas no coinciden.");
   });
 });
 

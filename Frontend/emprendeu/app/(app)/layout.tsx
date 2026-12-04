@@ -26,7 +26,8 @@ const NAV: { label: string; items: Entry[] }[] = [
   {
     label: "Inicio",
     items: [
-      { href: "/panel", label: "Resumen", icon: "dashboard", permission: "reportes:consulta" },
+      { href: "/panel", label: "Mi panel", icon: "dashboard", permission: "asesorias:consulta", onlyForRole: "asesor" },
+      { href: "/panel", label: "Resumen", icon: "dashboard", permission: "reportes:consulta", hideForRole: "asesor" },
       { href: "/dashboard", label: "Indicadores", icon: "dashboard2", permission: "reportes:consulta", hideForRole: "emprendedor" },
       { href: "/reports", label: "Reportes", icon: "reports", permission: "reportes:consulta", hideForRole: "emprendedor" },
     ],
@@ -98,7 +99,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       logoutAction={logoutAction}
       overlays={
         <>
-          <HelpChat extra={<RestartTourButton />} />
+          <HelpChat userId={user.usuario_id} extra={<RestartTourButton />} />
           <GuidedTour
             steps={buildTourSteps({ firstName: user.nombre, groups })}
             autoStart={user.tutorial_completado_at === null}

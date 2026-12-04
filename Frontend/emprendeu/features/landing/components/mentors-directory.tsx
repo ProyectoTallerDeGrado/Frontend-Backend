@@ -1,146 +1,136 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useSyncExternalStore, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
 import type { MentorRole, PublicMentor } from "@/features/ecosystem";
 import { initialsOf, MENTOR_ROLE_LABELS } from "@/lib/ecosystem";
 import { cn } from "@/lib/utils";
 
+import { useMentorMarquee } from "../hooks/use-mentor-marquee";
 import { useMotionStore } from "../stores/motion-store";
 import { Container, SectionHeading } from "./primitives";
 
 const GROUP_TITLES = { docente: "Docentes", jurado: "Jurados" } as const;
+/** Ancho aproximado de un retrato en reposo más el espacio (px): con él se decide cuántas copias hacen falta. */
+const SLOT = 236;
 
-type Entry =
-  | { key: string; kind: "cover"; rol: MentorRole; total: number; people: PublicMentor[] }
-  | { key: string; kind: "person"; mentor: PublicMentor };
+/** «Reducir movimiento» del sistema, leído sin romper la hidratación. */
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const subscribeReduce = (cb: () => void) => {
+  const mq = window.matchMedia(REDUCE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const useReducedMotion = () =>
+  useSyncExternalStore(subscribeReduce, () => window.matchMedia(REDUCE).matches, () => false);
 
 /**
- * Sección humana unificada: resume el acompañamiento real detrás de la app y presenta el
- * directorio público de docentes y jurados especialistas con sus perfiles y enlaces a redes.
+ * «Docentes y jurados»: dos cintas de fotos que giran solas en sentidos opuestos, una por rol. Al pasar el
+ * cursor (o el foco, o tocar) sobre una foto la cinta se detiene, esa foto crece —y sus vecinas un poco menos,
+ * como una lupa— y muestra los datos de la persona. Con «Pausar animaciones» o «reducir movimiento» las cintas
+ * quedan quietas y se recorren con el scroll horizontal.
  */
 export function MentorsDirectory({ mentors }: { mentors: PublicMentor[] }) {
-  // Una sola tira: la portada de cada rol es un panel más, que se achica como los retratos.
-  const entries: Entry[] = (["docente", "jurado"] as const).flatMap((rol) => {
-    const items = mentors.filter((m) => m.rol === rol);
-    if (items.length === 0) return [];
-    return [
-      { key: `cover-${rol}`, kind: "cover" as const, rol, total: items.length, people: items },
-      ...items.map((mentor) => ({ key: `m-${mentor.mentor_publico_id}`, kind: "person" as const, mentor })),
-    ];
-  });
-
-  const [active, setActive] = useState<string | null>(null);
-  const buttons = useRef(new Map<string, HTMLButtonElement>());
-  const activeKey = entries.some((e) => e.key === active) ? active : (entries[0]?.key ?? null);
-
-  // Recorrido automático: pasa de panel cada 4,5 s y se detiene al interactuar, con «Pausar animaciones»
-  // o con movimiento reducido.
-  const paused = useMotionStore((st) => st.paused);
-  const [hold, setHold] = useState(false);
-  const count = entries.length;
-  useEffect(() => {
-    if (paused || hold || count < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      setActive((cur) => {
-        const i = entries.findIndex((e) => e.key === cur);
-        return entries[(i + 1) % count].key;
-      });
-    }, 4500);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- entries se recalcula en cada render y solo cambia con `count`.
-  }, [paused, hold, count]);
-
-  // Con muchas personas la tira se desplaza sola: mientras el panel activo se abre, la tira lo mantiene
-  // centrado cuadro a cuadro, para que ensanchar y desplazar sea un solo movimiento.
-  const strip = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    const box = strip.current;
-    const panel = activeKey ? buttons.current.get(activeKey)?.parentElement : null;
-    if (!box || !panel || box.scrollWidth <= box.clientWidth) return;
-    let frame = 0;
-    const start = performance.now();
-    const follow = (now: number) => {
-      box.scrollLeft = panel.offsetLeft - (box.clientWidth - panel.offsetWidth) / 2;
-      if (now - start < 800) frame = requestAnimationFrame(follow);
-    };
-    frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
-  }, [activeKey]);
-
-  const bind = (key: string, index: number) => ({
-    active: key === activeKey,
-    onActivate: () => setActive(key),
-    onStep: (delta: number) => {
-      const next = entries[(index + delta + entries.length) % entries.length];
-      setActive(next.key);
-      buttons.current.get(next.key)?.focus();
-    },
-    registerButton: (el: HTMLButtonElement | null) => {
-      if (el) buttons.current.set(key, el);
-      else buttons.current.delete(key);
-    },
-  });
+  const groups = (["docente", "jurado"] as const)
+    .map((rol) => ({ rol, people: mentors.filter((m) => m.rol === rol) }))
+    .filter((g) => g.people.length > 0);
 
   return (
     <section
       id="mentores"
       aria-labelledby="mentores-title"
-      className="scroll-mt-20 border-y border-border bg-card py-24 sm:py-28"
+      className="scroll-mt-20 overflow-x-clip border-y border-border bg-card py-24 sm:py-28"
     >
       <Container>
         <SectionHeading id="mentores-title" size="md" className="max-w-[20ch]">
           Detrás de la app, docentes y jurados especialistas.
         </SectionHeading>
-
-        {entries.length > 0 && (
-          <ul
-            ref={strip}
-            aria-label="Docentes y jurados"
-            onMouseEnter={() => setHold(true)}
-            onMouseLeave={() => setHold(false)}
-            onFocus={() => setHold(true)}
-            onBlur={() => setHold(false)}
-            onTouchStart={() => setHold(true)}
-            className="landing-panel-in mt-12 flex flex-col gap-2 lg:flex-row lg:overflow-x-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
-          >
-            {entries.map((entry, index) =>
-              entry.kind === "cover" ? (
-                <CoverPanel key={entry.key} rol={entry.rol} total={entry.total} people={entry.people} {...bind(entry.key, index)} />
-              ) : (
-                <PortraitPanel key={entry.key} mentor={entry.mentor} {...bind(entry.key, index)} />
-              ),
-            )}
-          </ul>
-        )}
       </Container>
+
+      <div className="mt-10 space-y-8 sm:mt-14 sm:space-y-10">
+        {groups.map((g, i) => (
+          <MentorRow key={g.rol} rol={g.rol} people={g.people} direction={i % 2 === 0 ? -1 : 1} />
+        ))}
+      </div>
     </section>
   );
 }
 
-const ROLE_TONE = {
-  docente: "bg-linear-to-br from-primary to-navy-950",
-  jurado: "bg-linear-to-br from-navy-900 to-accent-bright/80",
-} as const;
+function MentorRow({ rol, people, direction }: { rol: MentorRole; people: PublicMentor[]; direction: 1 | -1 }) {
+  const paused = useMotionStore((s) => s.paused);
+  const reduced = useReducedMotion();
+  const moving = !paused && !reduced;
+  // Copias suficientes para cubrir pantallas anchas aunque haya pocas personas.
+  const copies = moving ? Math.max(3, Math.ceil(3400 / (people.length * SLOT))) : 1;
+  const [hover, setHover] = useState<number | null>(null);
+  const track = useMentorMarquee({ direction, moving, hover, perCopy: people.length });
+  const titleId = `mentores-${rol}`;
+
+  return (
+    <div role="group" aria-labelledby={titleId}>
+      <Container>
+        <p className="flex items-baseline gap-3">
+          <span id={titleId} className="font-heading text-2xl font-bold tracking-[-.02em] text-navy-950">
+            {GROUP_TITLES[rol]}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {people.length} {people.length === 1 ? "persona" : "personas"}
+          </span>
+        </p>
+      </Container>
+      <div
+        className={cn(
+          "mt-4",
+          moving
+            ? "overflow-hidden"
+            : "overflow-x-auto px-5 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden",
+        )}
+      >
+        <ul
+          ref={track}
+          aria-label={GROUP_TITLES[rol]}
+          onPointerLeave={() => setHover(null)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHover(null);
+          }}
+          className="flex h-60 w-max items-center gap-3 will-change-transform sm:h-76"
+        >
+          {Array.from({ length: copies }, (_, c) =>
+            people.map((mentor, i) => {
+              const idx = c * people.length + i;
+              const near = hover === null ? null : Math.min(3, Math.abs(idx - hover));
+              return (
+                <MentorCard
+                  key={`${c}-${mentor.mentor_publico_id}`}
+                  mentor={mentor}
+                  near={near}
+                  copy={c > 0}
+                  onHover={() => setHover(idx)}
+                />
+              );
+            }),
+          )}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 /**
- * Panel vertical de retrato: colapsado muestra el rostro y el nombre en vertical; activo se expande y
- * revela especialidad, biografía y enlaces. Sin foto, el retrato es un marcador con las iniciales.
+ * Un retrato de la cinta. `near` es la distancia al que está bajo el cursor (0 = él mismo): define el tamaño
+ * (lupa) y solo el 0 muestra los datos. Las copias de la cinta van ocultas para lectores de pantalla y teclado.
  */
-function PortraitPanel({
+function MentorCard({
   mentor,
-  active,
-  onActivate,
-  onStep,
-  registerButton,
+  near,
+  copy,
+  onHover,
 }: {
   mentor: PublicMentor;
-  active: boolean;
-  onActivate: () => void;
-  onStep: (delta: number) => void;
-  registerButton: (el: HTMLButtonElement | null) => void;
+  near: number | null;
+  copy: boolean;
+  onHover: () => void;
 }) {
   const socials = [
     mentor.linkedin_url ? { href: mentor.linkedin_url, label: "LinkedIn" } : null,
@@ -148,186 +138,70 @@ function PortraitPanel({
     mentor.sitio_web_url ? { href: mentor.sitio_web_url, label: "Web" } : null,
   ].filter(Boolean) as { href: string; label: string }[];
 
-  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") onStep(1);
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") onStep(-1);
-    else return;
-    e.preventDefault();
-  };
-
   return (
     <li
-      data-active={active}
+      data-near={near ?? "none"}
+      aria-hidden={copy || undefined}
+      tabIndex={copy ? -1 : 0}
+      aria-label={copy ? undefined : `${mentor.nombre}, ${MENTOR_ROLE_LABELS[mentor.rol]}. ${mentor.especialidad}`}
+      onPointerEnter={onHover}
+      onFocus={onHover}
       className={cn(
-        "group relative h-20 overflow-hidden rounded-2xl text-white transition-[flex,height] duration-700 ease-enter",
-        "data-[active=true]:h-[34rem] lg:h-[34rem] lg:min-w-[5.5rem] lg:flex-[1_1_5.5rem] lg:data-[active=true]:flex-[5_0_30rem]",
-        ROLE_TONE[mentor.rol],
+        "group relative h-28 w-40 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-navy-900 text-white outline-none",
+        "transition-[width,height,box-shadow] duration-500 ease-out focus-visible:ring-4 focus-visible:ring-primary/40",
+        "sm:h-40 sm:w-56",
+        "data-[near=2]:sm:h-44 data-[near=2]:sm:w-60",
+        "data-[near=1]:h-32 data-[near=1]:w-44 data-[near=1]:sm:h-48 data-[near=1]:sm:w-68",
+        "data-[near=0]:h-56 data-[near=0]:w-[min(78vw,20rem)] data-[near=0]:shadow-raised data-[near=0]:sm:h-72 data-[near=0]:sm:w-[26rem]",
       )}
     >
-      {/* Retrato */}
       {mentor.foto_url ? (
         // eslint-disable-next-line @next/next/no-img-element -- Retratos cargados desde el panel.
-        <img src={mentor.foto_url} alt="" className="absolute inset-0 size-full object-cover mix-blend-luminosity" />
+        <img
+          src={mentor.foto_url}
+          alt=""
+          draggable={false}
+          className="size-full object-cover object-[50%_30%] select-none"
+        />
       ) : (
         <span
           aria-hidden="true"
-          className="absolute -right-4 -bottom-10 font-heading text-[clamp(9rem,22vw,17rem)] leading-none font-black tracking-[-.06em] text-white/15 select-none transition-opacity duration-300 max-lg:group-data-[active=false]:opacity-0"
+          className="flex size-full items-center justify-center bg-linear-to-br from-primary to-navy-950 font-heading text-5xl font-black text-white/40"
         >
           {initialsOf(mentor.nombre)}
         </span>
       )}
-      <span
+
+      {/* Datos: solo en la foto bajo el cursor. */}
+      <div
         aria-hidden="true"
-        className={cn(
-          "absolute inset-0 bg-linear-to-t from-navy-950/90 via-navy-950/30 to-transparent transition-opacity duration-500 group-data-[active=true]:opacity-100",
-          // Con foto, el velo queda también colapsado para que el nombre se lea.
-          mentor.foto_url ? "opacity-100" : "opacity-0",
-        )}
-      />
-
-      {/* Nombre mientras está colapsado */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-20 items-center gap-3 px-5 transition-opacity duration-300 group-data-[active=true]:opacity-0 lg:inset-0 lg:h-auto lg:items-end lg:justify-center lg:px-0 lg:pb-7">
-        <span className="font-heading text-lg font-bold tracking-[-.01em] lg:rotate-180 lg:text-xl lg:[writing-mode:vertical-rl]">
-          {mentor.nombre}
-        </span>
-        <span className="text-xs font-medium text-white/75 lg:hidden">{MENTOR_ROLE_LABELS[mentor.rol]}</span>
-      </div>
-
-      {/* Control que expande el panel */}
-      <button
-        ref={registerButton}
-        type="button"
-        aria-expanded={active}
-        aria-label={`${mentor.nombre}, ${MENTOR_ROLE_LABELS[mentor.rol]}`}
-        onClick={onActivate}
-        onKeyDown={onKeyDown}
-        onPointerEnter={(e) => e.pointerType === "mouse" && onActivate()}
-        className="absolute inset-0 z-10 cursor-pointer rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-white/70 focus-visible:ring-inset"
-      />
-
-      {/* Ficha, visible solo con el panel activo */}
-      <div className="pointer-events-none invisible absolute inset-x-0 bottom-0 z-20 p-6 opacity-0 transition-[opacity,visibility] duration-300 group-data-[active=true]:visible group-data-[active=true]:opacity-100 group-data-[active=true]:delay-200 sm:p-8 lg:w-[28rem]">
-        <p className="text-sm font-semibold text-white/80">
+        className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-linear-to-t from-navy-950/90 via-navy-950/35 to-transparent p-5 opacity-0 transition-opacity duration-300 group-data-[near=0]:opacity-100 group-data-[near=0]:delay-200 sm:p-6"
+      >
+        <p className="text-xs font-semibold text-white/80 sm:text-sm">
           {MENTOR_ROLE_LABELS[mentor.rol]}
           {mentor.institucion ? ` · ${mentor.institucion}` : ""}
         </p>
-        <h3 className="mt-2 font-heading text-3xl leading-tight font-bold tracking-[-.02em] text-balance">
+        <p className="mt-1 font-heading text-xl leading-tight font-bold tracking-[-.02em] text-balance sm:text-2xl">
           {mentor.nombre}
-        </h3>
-        <p className="mt-2 text-base font-medium text-white/90">{mentor.especialidad}</p>
-        {mentor.biografia && <p className="mt-3 text-sm leading-relaxed text-white/80">{mentor.biografia}</p>}
+        </p>
+        <p className="mt-1 text-sm font-medium text-white/90">{mentor.especialidad}</p>
         {socials.length > 0 && (
-          <div className="pointer-events-auto mt-4 flex flex-wrap gap-x-5 border-t border-white/25 pt-2">
+          <span className="pointer-events-auto mt-2 flex flex-wrap gap-x-4">
             {socials.map(({ href, label }) => (
               <a
                 key={label}
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${label} de ${mentor.nombre}`}
-                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-white outline-none hover:underline focus-visible:underline"
+                tabIndex={-1}
+                className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-white hover:underline"
               >
                 {label}
                 <ArrowUpRight aria-hidden="true" className="size-4" />
               </a>
             ))}
-          </div>
+          </span>
         )}
-      </div>
-    </li>
-  );
-}
-
-/**
- * Panel de portada de un rol: activo muestra el título grande y cuántas personas hay; colapsado se
- * achica con el mismo gesto que los retratos y deja el nombre del rol en vertical.
- */
-function CoverPanel({
-  rol,
-  total,
-  people,
-  active,
-  onActivate,
-  onStep,
-  registerButton,
-}: {
-  rol: MentorRole;
-  total: number;
-  people: PublicMentor[];
-  active: boolean;
-  onActivate: () => void;
-  onStep: (delta: number) => void;
-  registerButton: (el: HTMLButtonElement | null) => void;
-}) {
-  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") onStep(1);
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") onStep(-1);
-    else return;
-    e.preventDefault();
-  };
-
-  return (
-    <li
-      data-active={active}
-      className={cn(
-        "group relative h-20 overflow-hidden rounded-2xl text-white transition-[flex,height] duration-700 ease-enter",
-        "data-[active=true]:h-[34rem] lg:h-[34rem] lg:min-w-[5.5rem] lg:flex-[1_1_5.5rem] lg:data-[active=true]:flex-[5_0_30rem]",
-        ROLE_TONE[rol],
-      )}
-    >
-      {/* Rostros de quienes siguen: un mosaico que se ve con el panel abierto */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 grid grid-cols-2 gap-1 p-1 opacity-0 transition-opacity duration-500 group-data-[active=true]:opacity-100 sm:grid-cols-3"
-      >
-        {people.slice(0, 6).map((m, i) => (
-          <div
-            key={m.mentor_publico_id}
-            style={{ transitionDelay: `${i * 70}ms` }}
-            className="relative overflow-hidden rounded-xl bg-white/10 opacity-0 transition-[opacity,transform] duration-500 group-data-[active=true]:translate-y-0 group-data-[active=true]:opacity-100 translate-y-4"
-          >
-            {m.foto_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- Retratos cargados desde el panel.
-              <img src={m.foto_url} alt="" className="size-full object-cover" />
-            ) : (
-              <span className="absolute inset-0 flex items-center justify-center font-heading text-5xl font-black text-white/40">
-                {initialsOf(m.nombre)}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-t from-navy-950/90 via-navy-950/30 to-transparent opacity-0 transition-opacity duration-500 group-data-[active=true]:opacity-100"
-      />
-
-      {/* Colapsado: el rol en vertical */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-20 items-center gap-3 px-5 transition-opacity duration-300 group-data-[active=true]:opacity-0 lg:inset-0 lg:h-auto lg:items-end lg:justify-center lg:px-0 lg:pb-7">
-        <span className="font-heading text-lg font-bold tracking-[-.01em] lg:rotate-180 lg:text-xl lg:[writing-mode:vertical-rl]">
-          {GROUP_TITLES[rol]}
-        </span>
-      </div>
-
-      <button
-        ref={registerButton}
-        type="button"
-        aria-expanded={active}
-        aria-label={`${GROUP_TITLES[rol]}, ${total}`}
-        onClick={onActivate}
-        onKeyDown={onKeyDown}
-        onPointerEnter={(e) => e.pointerType === "mouse" && onActivate()}
-        className="absolute inset-0 z-10 cursor-pointer rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-white/70 focus-visible:ring-inset"
-      />
-
-      {/* Activo: título grande */}
-      <div className="pointer-events-none invisible absolute inset-x-0 bottom-0 z-20 p-6 opacity-0 transition-[opacity,visibility] duration-300 group-data-[active=true]:visible group-data-[active=true]:opacity-100 group-data-[active=true]:delay-200 sm:p-8 lg:w-[28rem]">
-        <p className="text-sm font-semibold text-white/80">
-          {total} {total === 1 ? "persona" : "personas"}
-        </p>
-        <h3 className="mt-2 font-heading text-[clamp(3rem,7vw,5.5rem)] leading-none font-black tracking-[-.04em]">
-          {GROUP_TITLES[rol]}
-        </h3>
       </div>
     </li>
   );

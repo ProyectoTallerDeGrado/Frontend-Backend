@@ -29,6 +29,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | shadcn | 4.x, estilo `base-rhea` | genera sobre **`@base-ui/react`**, no sobre Radix. `rsc: true` |
 | Iconos | `lucide-react` | |
 | Estado cliente | **`zustand`** 5 | |
+| Animación ligada al scroll | **`gsap`** 3 + `ScrollTrigger` | solo en «Lo que necesitas saber» de la landing (`use-essentials-scroll.ts`); el resto usa anime.js o bucles `requestAnimationFrame` propios |
 | Utilidad `cn` | paquete `cn`, reexportado en `lib/utils.ts` | |
 | Gestor | **pnpm** 12.9.1 | usa `pnpm`, nunca `npm`/`yarn` |
 
@@ -78,7 +79,12 @@ consumidos desde componentes cliente.
   con `GET /sessions/me`, el resto la lista paginada `GET /sessions`; filtros de estado y periodo en la URL;
   acciones «Registrar sesión», «Realizada», «Recomendar» y «Compromiso» en hojas laterales). Las pantallas
   que cargan datos viven en `features/mentoring/components/screens.tsx` y las páginas de `app/` son de una
-  línea. La lista de emprendimientos para los selectores llega por el barrel de `ventures`
+  línea. El asesor recibe en `/panel` un dashboard propio (`AdvisorDashboardView`, mismo diseño que el Resumen de
+  coordinación: banda de marca con órbitas, tarjetas y listas) con sus emprendimientos asignados, sus mentorías
+  (próximas, por registrar, realizadas este mes, compromisos), alertas abiertas y el semáforo de salud de sus
+  emprendimientos. `/panel` compone los datos por barrel (`getAdvisorDashboardSnapshot`, `getHealth`,
+  `countOpenAlerts`); el cálculo está en `features/mentoring/advisor-dashboard.ts`. El acceso «Mi panel» aparece en
+  el sidebar. La lista de emprendimientos para los selectores llega por el barrel de `ventures`
   (`listVentureOptions`). Horas en Bolivia (UTC−4 fijo, `lib/format.ts: toBoIso`).
 - **Seguimiento** (fase 3): `features/ventures` (`VenturesScreen`: lista y «Avanzar etapa», que solo ofrece
   la siguiente etapa), `features/alerts` (`AlertsScreen`: revisada/atendida/descartada, quién la atendió; el
@@ -146,6 +152,28 @@ consumidos desde componentes cliente.
     avanza con el scroll vertical (escenario `sticky`, solo `lg` y sin «reducir movimiento»; si no, láminas apiladas).
     Tarjetas de cristal que alternan arriba y abajo de una línea que serpentea (SVG medido en `journey-track.tsx`) y se ilumina hasta el punto de lectura; cada fase y su nodo se encienden al llegar la luz (`data-lit`). Es solo de la landing: el programa (backend, app, panel) sigue con cuatro etapas.
   - El **h1 del hero entra con CSS** (`.landing-rise`/`.landing-pop` en `globals.css`), no con JS.
+  - **Hero «Orbit Zoom + Orbit Morphing»** (`hero.tsx` + `hooks/use-hero-morph.ts` + `hero-morph.ts`): escenario `sticky`
+    de 400vh (solo `lg` sin «reducir movimiento») en el que la órbita, con el scroll real, crece, desborda la pantalla y se
+    funde con el primer cuadro de «El camino» (la sección se superpone a `#camino` con `-mb-[100vh]`, mide su línea y
+    nodos y muestra una copia inerte de su escenario hasta que el real queda debajo). Detalle en `design.md`.
+  - **Pantalla de carga** (`intro-loader.tsx`): la órbita girando que, al cargar, viaja hasta la del hero (máx. 2 s).
+  - (2026-12-03) Tras «El camino» van **Emprendedores destacados** (`featured-ventures.tsx`: puente `featured-bridge.tsx` +
+    `hooks/use-featured-bridge.ts`, donde la línea del camino sigue y su nodo se abre en un círculo blanco que cubre la
+    pantalla; luego `ventures-grid.tsx` sobre blanco: muro de marcas con tarjeta que salta al pasar el cursor;
+    `#destacados`, datos de `proyectos`) y la franja de **aliados** (`allies-strip.tsx`). Revelado al hacer scroll: `ScrollReveal` (`scroll-reveal.tsx`) + `[data-reveal]`.
+  - **«Lo que necesitas saber»** (`#esencial`, `essentials.tsx` + `hooks/use-essentials-scroll.ts`): scrollytelling con GSAP
+    (`pin` + `scrub`, una línea de tiempo): cinco escenas de tipografía gigante (Manrope 800) con máscara, órbita y
+    línea coral de avance, y el cierre: el núcleo crece en navy y «TÚ.» queda en un círculo de borde coral del que baja
+    la línea coral. Sin movimiento o en pausa: lista estática.
+  - **Quiénes somos** (`#nosotros`, `about-cieu.tsx` + `social-icons.tsx`, texto en `ABOUT`): última sección, con la foto
+    del coworking, la ubicación y las redes del CIE-U como iconos. Reemplaza a `closing-cta.tsx` y `allies-orbit.tsx`.
+  - **Docentes y jurados** (`#mentores`, `mentors-directory.tsx` + `hooks/use-mentor-marquee.ts`): dos cintas que giran
+    en sentidos opuestos; con el cursor encima se detienen y la foto crece (lupa) mostrando los datos.
+  - **«Cómo postular» y «Preguntas»** comparten fondo navy (`apply-path.tsx` + `hooks/use-apply-path.ts`): la línea coral
+    del «TÚ.» pasa por nodos (`PathNode` de `primitives.tsx`): baja por el título, corre en horizontal sobre los tres
+    pasos (en celular, vertical) y termina en el botón «Postula tu emprendimiento» (`[data-path-end]`), que está apagado
+    (solo borde) hasta que la línea le llega y se enciende. Se dibuja con el scroll.
+  - «El camino» ya no tiene la barra de avance gris al pie del escenario (2026-12-03).
   - **«Pausar animaciones»**: `stores/motion-store.ts` (zustand) + `components/motion-toggle.tsx`. Los bucles
     de anime.js se registran con `ambient([...])`; los temporizadores consultan `motionPaused()`; los
     bucles CSS llevan `.landing-ambient` (`html[data-motion="paused"]`).
@@ -235,12 +263,11 @@ consumidos desde componentes cliente.
 - **Variable de entorno:** `API_URL` (por defecto `http://localhost:8000/api/v1`).
   Plantilla en `.env.example`; local en `.env.local`. No hace falta CORS.
 - **Dos barreras:** `proxy.ts` (sin cookie → `/login`) y `requireSession()` en el layout
-  de `(app)`, que valida el token con `GET /auth/me`. `/login` y `/register` redirigen a
-  `/` si ya hay sesión.
+  de `(app)`, que valida el token con `GET /auth/me`. `/login` redirige a
+  `/panel` si ya hay sesión.
 - **El panel es solo para personal.** Una cuenta con rol `emprendedor` se rechaza en el
-  login («usa la app móvil»). El registro público siempre crea un **emprendedor**, así
-  que la cuenta nueva no entra al panel hasta que un administrador le cambie el rol
-  (`PATCH /users/{id}/rol`).
+  login («usa la app móvil»). La web no tiene registro: el login no ofrece «Solicitar una cuenta», y las
+  solicitudes de ingreso llegan por `/apply` a Admisiones. Las cuentas del personal las crea un administrador.
 - Los formularios usan `useActionState`; los errores del contrato (`error.code`) se
   traducen a mensajes en `actions.ts`. Las respuestas del backend se validan con zod
   (`features/auth/schemas/api-schemas.ts`).
