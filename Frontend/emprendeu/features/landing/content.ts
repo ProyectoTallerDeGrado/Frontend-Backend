@@ -69,6 +69,8 @@ export const AGENDA = {
   upcoming: "Próximos eventos",
   empty: "No hay eventos próximos por ahora.",
   open: "Ver el detalle del día",
+  details: "Detalles",
+  placeTbd: "Lugar por confirmar",
   /** Leyenda del calendario, en el orden en que se muestra. */
   legend: { convocatoria: "Convocatorias", evento: "Talleres y eventos", feria: "Ferias" },
 } as const;

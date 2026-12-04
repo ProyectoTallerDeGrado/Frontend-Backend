@@ -98,6 +98,9 @@ Lo esencial → Cómo postular → Preguntas → Cierre. «El camino» no cambia
   navy. Al pasar el cursor (o enfocar) un evento se abre en tarjeta: la fecha se vuelve la foto de referencia del
   tipo (`public/brand/agenda/`, Unsplash), el tipo una etiqueta, y aparecen descripción, fecha, hora y lugar con
   iconos; la flecha de la esquina abre el detalle del día (con el registro a ferias).
+  El **detalle del día** (al tocar un día o la flecha) muestra cada actividad como ficha de evento: foto cuadrada a la
+  izquierda; a la derecha tipo, título grande, fecha (cuadro con mes y día) y hora, lugar (cuadro con pin) y
+  modalidad, «Detalles» (descripción, tipo y alcance, stands ocupados) y la acción (registrarse, ver bases).
 - `ScrollReveal` es la pieza para el resto de secciones cuando se rediseñen.
 
 ### Landing pública — calma visual (2026-11-28) — prevalece sobre lo que contradiga abajo

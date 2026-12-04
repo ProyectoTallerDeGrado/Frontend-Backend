@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowUpRight, CalendarDays, CalendarX2, ChevronLeft, ChevronRight, Clock, MapPin } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowUpRight, CalendarDays, CalendarX2, ChevronLeft, ChevronRight, Clock, Info, MapPin, Users } from "lucide-react";
 
 import type { ActivityType, PublicActivity } from "@/features/ecosystem";
 import { ACTIVITY_MODALITY_LABELS, ACTIVITY_SCOPE_LABELS, ACTIVITY_TYPE_LABELS } from "@/lib/ecosystem";
@@ -29,6 +29,7 @@ const cellLabelFmt = new Intl.DateTimeFormat("es-BO", { day: "numeric", month: "
 const dayNumFmt = new Intl.DateTimeFormat("es-BO", { day: "numeric", timeZone: TZ });
 const monthShortFmt = new Intl.DateTimeFormat("es-BO", { month: "short", timeZone: TZ });
 const cardDateFmt = new Intl.DateTimeFormat("es-BO", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+const fullDateFmt = new Intl.DateTimeFormat("es-BO", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ });
 
 /** Foto de referencia por tipo (la actividad no trae imagen propia). */
 const TYPE_PHOTO: Record<ActivityType, string> = {
@@ -163,7 +164,7 @@ export function PublicCalendar({
 
         <div ref={viewRef} className="mx-auto mt-10 max-w-5xl">
           {showDetail && selectedDay ? (
-            <div key="detail" className="landing-view-from-right mx-auto max-w-4xl">
+            <div key="detail" className="landing-view-from-right">
               <button
                 ref={backRef}
                 type="button"
@@ -173,15 +174,9 @@ export function PublicCalendar({
                 <ChevronLeft aria-hidden="true" className="size-5" />
                 Volver al calendario
               </button>
-              <p className="mt-4 text-sm font-semibold text-primary">
-                {dayEvents.length} {dayEvents.length === 1 ? "actividad" : "actividades"}
-              </p>
-              <h3 className="mt-1 font-heading text-2xl font-bold tracking-[-.02em] text-navy-950 first-letter:uppercase">
-                {longDayFmt.format(utcDate(selectedDay))}
-              </h3>
-              <ol className="mt-6 divide-y divide-border border-y border-border">
+              <ol aria-label={capitalize(longDayFmt.format(utcDate(selectedDay)))} className="divide-y divide-border">
                 {dayEvents.map((act) => (
-                  <li key={act.actividad_id} className="py-6">
+                  <li key={act.actividad_id} className="py-8 first:pt-6">
                     <ActivityDetail activity={act} onRegister={openFairForm} />
                   </li>
                 ))}
@@ -493,87 +488,139 @@ function UpcomingEvent({
   );
 }
 
+/** Una fila de datos del detalle: icono en un cuadro y, al lado, el dato y su aclaración. */
+function DetailRow({ icon, title, note }: { icon: ReactNode; title: string; note?: string }) {
+  return (
+    <li className="flex items-center gap-4">
+      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card text-navy-950">
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold text-navy-950">{title}</span>
+        {note && <span className="block text-sm text-muted-foreground">{note}</span>}
+      </span>
+    </li>
+  );
+}
+
+/**
+ * Detalle de una actividad (al tocar un día), como la ficha de un evento: la foto a la izquierda y, a la
+ * derecha, el título, la fecha y la hora, el lugar, «Detalles» (descripción, tipo y alcance, cupos) y la acción.
+ */
 function ActivityDetail({ activity: act, onRegister }: { activity: PublicActivity; onRegister: (id: number) => void }) {
   const isOpenFair = act.tipo === "feria" && act.registro_feria_abierto;
   const isFull = act.cupos !== null && act.inscritos >= act.cupos;
-  const start = timeFmt.format(new Date(act.fecha_inicio));
+  const startDate = new Date(act.fecha_inicio);
+  const start = `${timeFmt.format(startDate)} h`;
   const endsOtherDay = act.fecha_fin && boDayKey(act.fecha_fin) !== boDayKey(act.fecha_inicio);
   const when = act.fecha_fin
     ? endsOtherDay
       ? `${start} · hasta el ${shortDateFmt.format(new Date(act.fecha_fin)).replace(".", "")}`
-      : `${start} a ${timeFmt.format(new Date(act.fecha_fin))}`
+      : `${start} a ${timeFmt.format(new Date(act.fecha_fin))} h`
     : start;
+  const month = capitalize(monthShortFmt.format(startDate).replace(".", ""));
 
   return (
-    <article>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-primary">
-        <TypeMark type={act.tipo} />
-        {ACTIVITY_TYPE_LABELS[act.tipo]}
-        <span className="font-normal text-muted-foreground">
-          · {ACTIVITY_SCOPE_LABELS[act.alcance]} · {ACTIVITY_MODALITY_LABELS[act.modalidad]}
-        </span>
-      </p>
-      <h4 className="mt-1.5 font-heading text-xl font-bold tracking-[-.015em] text-foreground">{act.titulo}</h4>
-      <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-ink-2">
-        <span className="tabular-nums">{when}</span>
-        {act.lugar && (
-          <span className="inline-flex items-center gap-1">
-            <MapPin aria-hidden="true" className="size-3.5" />
-            {act.lugar}
-          </span>
-        )}
-      </p>
-      {act.descripcion && (
-        <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-muted-foreground">{act.descripcion}</p>
-      )}
+    <article className="grid gap-8 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:gap-12">
+      {/* eslint-disable-next-line @next/next/no-img-element -- Foto de referencia estática. */}
+      <img
+        src={TYPE_PHOTO[act.tipo]}
+        alt=""
+        className="aspect-square w-full max-w-[22rem] rounded-3xl object-cover shadow-raised md:self-center"
+      />
 
-      {act.cupos !== null && (
-        <div className="mt-4">
-          <div className="flex justify-between text-xs font-medium text-muted-foreground tabular-nums">
-            <span>Stands ocupados</span>
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-sm font-semibold text-primary">
+          <TypeMark type={act.tipo} />
+          {ACTIVITY_TYPE_LABELS[act.tipo]}
+        </p>
+        <h3 className="mt-2 font-heading text-[clamp(28px,3.4vw,40px)] leading-[1.08] font-bold tracking-[-.02em] text-navy-950">
+          {act.titulo}
+        </h3>
+
+        <ul className="mt-6 space-y-4">
+          <DetailRow
+            icon={
+              <span className="flex size-full flex-col text-center">
+                <span className="bg-background py-0.5 text-[11px] font-semibold">{month}</span>
+                <span className="flex flex-1 items-center justify-center font-heading text-lg leading-none font-bold">
+                  {dayNumFmt.format(startDate)}
+                </span>
+              </span>
+            }
+            title={capitalize(fullDateFmt.format(startDate))}
+            note={when}
+          />
+          <DetailRow
+            icon={<MapPin aria-hidden="true" className="size-5" />}
+            title={act.lugar ?? AGENDA.placeTbd}
+            note={ACTIVITY_MODALITY_LABELS[act.modalidad]}
+          />
+        </ul>
+
+        <h4 className="mt-8 font-heading text-xl font-bold text-navy-950">{AGENDA.details}</h4>
+        {act.descripcion && <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-ink-2">{act.descripcion}</p>}
+
+        <ul className="mt-5 space-y-3 text-[15px] text-muted-foreground">
+          <li className="flex items-start gap-3">
+            <Info aria-hidden="true" className="mt-0.5 size-4.5 shrink-0" />
             <span>
-              {act.inscritos} de {act.cupos}
+              {ACTIVITY_TYPE_LABELS[act.tipo]} de alcance {ACTIVITY_SCOPE_LABELS[act.alcance].toLowerCase()} ·{" "}
+              {ACTIVITY_MODALITY_LABELS[act.modalidad].toLowerCase()}
             </span>
-          </div>
-          <div
-            role="meter"
-            aria-label="Stands ocupados"
-            aria-valuemin={0}
-            aria-valuemax={act.cupos}
-            aria-valuenow={Math.min(act.inscritos, act.cupos)}
-            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border"
-          >
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${act.cupos > 0 ? Math.min(100, (act.inscritos / act.cupos) * 100) : 0}%` }}
-            />
-          </div>
-        </div>
-      )}
+          </li>
+          {act.cupos !== null && (
+            <li className="flex items-start gap-3">
+              <Users aria-hidden="true" className="mt-0.5 size-4.5 shrink-0" />
+              <span className="flex-1">
+                <span className="tabular-nums">
+                  {act.inscritos} de {act.cupos} stands ocupados
+                </span>
+                <span
+                  role="meter"
+                  aria-label="Stands ocupados"
+                  aria-valuemin={0}
+                  aria-valuemax={act.cupos}
+                  aria-valuenow={Math.min(act.inscritos, act.cupos)}
+                  className="mt-2 block h-1.5 max-w-xs overflow-hidden rounded-full bg-border"
+                >
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{ width: `${act.cupos > 0 ? Math.min(100, (act.inscritos / act.cupos) * 100) : 0}%` }}
+                  />
+                </span>
+              </span>
+            </li>
+          )}
+        </ul>
 
-      <div className="mt-5">
-        {isOpenFair ? (
-          <button
-            type="button"
-            disabled={isFull}
-            onClick={() => onRegister(act.actividad_id)}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-primary px-5 text-sm font-bold text-white outline-none transition-colors hover:bg-primary-hover focus-visible:ring-3 focus-visible:ring-primary/35 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isFull ? "Cupos completos" : CTA.registerFair}
-          </button>
-        ) : act.enlace_externo ? (
-          <a
-            href={act.enlace_externo}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary outline-none hover:underline focus-visible:underline"
-          >
-            Ver bases
-            <ArrowUpRight aria-hidden="true" className="size-4" />
-          </a>
-        ) : (
-          <span className="text-xs font-medium text-muted-foreground">Acceso abierto</span>
-        )}
+        <div className="mt-7">
+          {isOpenFair ? (
+            <button
+              type="button"
+              disabled={isFull}
+              onClick={() => onRegister(act.actividad_id)}
+              className="inline-flex min-h-12 cursor-pointer items-center rounded-xl bg-primary px-6 text-sm font-bold text-white outline-none transition-colors hover:bg-primary-hover focus-visible:ring-3 focus-visible:ring-primary/35 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isFull ? "Cupos completos" : CTA.registerFair}
+            </button>
+          ) : act.enlace_externo ? (
+            <a
+              href={act.enlace_externo}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 items-center gap-1 rounded-xl border border-border bg-card px-5 text-sm font-semibold text-primary outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-primary/30"
+            >
+              Ver bases
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+              <Clock aria-hidden="true" className="size-3.5" />
+              Acceso abierto
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );
