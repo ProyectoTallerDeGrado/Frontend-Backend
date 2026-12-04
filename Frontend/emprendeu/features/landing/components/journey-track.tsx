@@ -36,7 +36,6 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
   const outer = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLSpanElement>(null);
   const lit = useRef<SVGPathElement>(null);
   const base = useRef<SVGPathElement>(null);
   const samples = useRef<{ len: number[]; x: number[]; total: number }>({ len: [], x: [], total: 0 });
@@ -49,8 +48,7 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
     const o = outer.current;
     const st = stage.current;
     const tr = track.current;
-    const b = bar.current;
-    if (!o || !st || !tr || !b) return;
+    if (!o || !st || !tr) return;
     const mq = window.matchMedia(PINNED);
     let frame = 0;
     const phases = () => Array.from(tr.querySelectorAll<HTMLElement>("[data-phase]"));
@@ -77,7 +75,6 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
       const p = dist > 0 ? Math.min(1, raw / dist) : 1;
       const q = extra > 0 ? Math.min(1, Math.max(0, (raw - dist) / extra)) : 0;
       tr.style.transform = `translate3d(${-p * dist}px,0,0)`;
-      b.style.transform = `scaleX(${Math.min(1, raw / Math.max(1, dist + extra))})`;
 
       // Hasta dónde llega la luz: el largo de la curva cuya x alcanza el punto de lectura y, en la cola, el resto.
       const focus = p * dist + st.clientWidth * FOCUS;
@@ -100,7 +97,6 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
         o.style.height = "";
         fill()?.style.removeProperty("--fill");
         tr.style.transform = "";
-        b.style.transform = "";
         setGeom(null);
         setLit(phases().map(() => true));
         return;
@@ -229,9 +225,6 @@ export function JourneyTrack({ children, label }: { children: ReactNode; label: 
             </svg>
           )}
           {children}
-        </div>
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-1 bg-white/10 lg:motion-safe:block">
-          <span ref={bar} className="block size-full origin-left scale-x-0 bg-accent-bright" />
         </div>
       </div>
     </div>

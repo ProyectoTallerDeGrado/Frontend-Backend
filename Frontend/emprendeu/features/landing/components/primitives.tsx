@@ -70,5 +70,22 @@ export function SectionLead({ className, children }: { className?: string; child
   return <p className={cn("mt-5 max-w-[56ch] text-lg leading-relaxed text-muted-foreground", className)}>{children}</p>;
 }
 
+/**
+ * Nodo de la línea coral que baja por «Cómo postular» y «Preguntas» (`apply-path.tsx`): se centra en el borde
+ * izquierdo de su bloque (que deja `pl-12 sm:pl-20` de aire) y se rellena cuando la línea llega (`data-lit`).
+ */
+export function PathNode({ className }: { className?: string }) {
+  return (
+    <span
+      data-path-node
+      aria-hidden="true"
+      className={cn(
+        "absolute size-4 -translate-x-1/2 rounded-full border-[3px] border-accent-bright bg-navy-950 transition-[background-color,box-shadow] duration-300 data-[lit=true]:bg-accent-bright data-[lit=true]:shadow-[0_0_0_6px_color-mix(in_oklab,var(--accent-bright)_25%,transparent)]",
+        className,
+      )}
+    />
+  );
+}
+
 /** Retraso de la entrada CSS (`.landing-rise`, `.landing-pop`). */
 export const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;

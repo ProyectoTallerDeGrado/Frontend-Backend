@@ -2,10 +2,11 @@ import { registerFairAction, type PublicEcosystem } from "@/features/ecosystem";
 
 import { FALLBACK_ECOSYSTEM } from "../content";
 import { buildDemoActivities, DEMO_MENTORS, SHOW_DEMO_DATA } from "../demo-data";
+import { AboutCieu } from "./about-cieu";
 import { AlliesStrip } from "./allies-strip";
+import { ApplyPath } from "./apply-path";
 import { AppShowcase } from "./app-showcase";
 import { ApplySteps } from "./apply-steps";
-import { ClosingCta } from "./closing-cta";
 import { Essentials } from "./essentials";
 import { Faq } from "./faq";
 import { FeaturedVentures } from "./featured-ventures";
@@ -34,7 +35,8 @@ function resolveEcosystem(live: PublicEcosystem | null): PublicEcosystem {
  * 1) El programa: Hero (la órbita se transforma en el camino con el scroll) → El camino (seis fases) →
  *    Emprendedores destacados (la línea del camino sigue y se abre en un círculo) → Aliados (franja) → La app
  * 2) El ecosistema: Docentes y jurados → Agenda pública y ferias
- * 3) Empieza hoy: Lo esencial → Cómo postular → Preguntas → Cierre
+ * 3) Empieza hoy: Lo esencial (cierra en «TÚ.») → Cómo postular y  Preguntas sobre navy, con la línea coral que
+ *    sale del «TÚ.» (`ApplyPath`) → Quiénes somos (CIE-U, ubicación y redes)
  */
 export function LandingView({
   signedIn,
@@ -71,9 +73,11 @@ export function LandingView({
         <MentorsDirectory mentors={data.mentores} />
         <PublicCalendar activities={data.actividades} onRegisterFair={registerFairAction} />
         <Essentials />
-        <ApplySteps />
-        <Faq />
-        <ClosingCta allies={data.aliados} />
+        <ApplyPath>
+          <ApplySteps />
+          <Faq />
+        </ApplyPath>
+        <AboutCieu />
       </main>
       <SiteFooter signedIn={signedIn} />
       <MotionToggle />

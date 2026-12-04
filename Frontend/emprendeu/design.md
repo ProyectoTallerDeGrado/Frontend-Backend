@@ -101,6 +101,38 @@ Lo esencial → Cómo postular → Preguntas → Cierre. «El camino» no cambia
   El **detalle del día** (al tocar un día o la flecha) muestra cada actividad como ficha de evento: foto cuadrada a la
   izquierda; a la derecha tipo, título grande, fecha (cuadro con mes y día) y hora, lugar (cuadro con pin) y
   modalidad, «Detalles» (descripción, tipo y alcance, stands ocupados) y la acción (registrarse, ver bases).
+- **Lo que necesitas saber** (`#esencial`, `essentials.tsx`, textos en `ESSENTIALS`): fondo blanco, escenario fijado con
+  GSAP + ScrollTrigger (`pin`, `scrub`, reversible; unas 4,5 pantallas de scroll). Detrás, una órbita semitransparente
+  como la del hero (anillos y círculos sin etiquetas que giran despacio, `.landing-ambient`) que gira y crece con el
+  scroll. Cinco escenas centradas: texto gigante en Manrope 800 (`clamp(72px,17vw,230px)`) que entra con máscara
+  vertical mientras el anterior sube y se apaga, título y descripción que entran con opacidad y desplazamiento:
+  «0 Bs.», «UAGRM», «1 idea.», «1 app.», «CIE-U». Abajo, la línea coral de avance con un punto por escena. Cierre: el
+  núcleo crece (`clip-path: circle()`) hasta volver navy el escenario y aparece un círculo de borde coral con «TÚ.» en
+  coral y «El siguiente punto del camino eres tú.» (sin botón). Al final, la línea coral baja desde la base del
+  círculo hasta el borde del escenario. Con «reducir movimiento» o «Pausar animaciones»: lista estática de las cinco
+  escenas y, debajo, el mismo círculo sobre una franja navy de ancho completo con su línea.
+- (2026-12-03) **Quiénes somos** (`#nosotros`, `about-cieu.tsx`, texto en `ABOUT` de `content.ts`) reemplaza al
+  cierre «Tu idea ya tiene órbita» (se fueron `closing-cta.tsx` y `allies-orbit.tsx`). Sobre navy: la foto del
+  coworking de la FCEE (`public/brand/cieu-coworking.jpg`) y, al lado, «CIE-U», su nombre completo, quiénes somos,
+  dónde estamos (FCEE · UAGRM · Santa Cruz de la Sierra) y las redes oficiales como iconos circulares
+  (`social-icons.tsx`: Facebook, Instagram, YouTube; correo con el `Mail` de lucide) que se vuelven coral al pasar
+  el cursor, más el correo en texto.
+- (2026-12-03) **Docentes y jurados** (`mentors-directory.tsx` + `hooks/use-mentor-marquee.ts`): dos cintas de
+  fotos apaisadas (una por rol, con su título y cuántas personas) que giran solas en sentidos opuestos, repitiendo la
+  lista para cubrir la pantalla. Al poner el cursor (o el foco, o tocar) sobre una foto la cinta frena hasta
+  detenerse, esa foto crece anclada bajo el cursor —las vecinas crecen un poco menos, como una lupa, y se apartan— y
+  muestra rol, institución, nombre y especialidad sobre un velo navy. Sin movimiento: cintas quietas con scroll
+  horizontal.
+- (2026-12-03) **«Cómo postular» y «Preguntas» sobre navy** (`apply-path.tsx` + `hooks/use-apply-path.ts`): un
+  fondo navy compartido con la línea coral que sigue desde el «TÚ.»: entra arriba al centro, gira a la izquierda, baja
+  por el nodo (`PathNode`) del título «Postular es sencillo.» y, desde `md`, corre **en horizontal** por encima de los
+  tres pasos (tarjetas de cristal en fila, cada una con su nodo sobre la línea); pasado el último baja por la derecha
+  y entra por el costado al botón «Postula tu emprendimiento» (debajo de la fila, a la derecha). El botón está
+  «apagado» (solo borde coral, texto blanco tenue) y se enciende —fondo coral, letras blancas— cuando la línea le
+  llega. «Preguntas» ya no tiene nodo. En celular los pasos se apilan y la línea baja recta por la izquierda hasta
+  el botón. Se dibuja con el scroll sobre una guía punteada (los tramos horizontales
+  avanzan más rápido que los verticales) y cada nodo se rellena al llegar la línea.
+  Sin movimiento queda entera. Las preguntas pasan a texto blanco y bordes `white/12`.
 - `ScrollReveal` es la pieza para el resto de secciones cuando se rediseñen.
 
 ### Landing pública — calma visual (2026-11-28) — prevalece sobre lo que contradiga abajo
@@ -110,10 +142,10 @@ Lo esencial → Cómo postular → Preguntas → Cierre. «El camino» no cambia
   solo en botón principal y detalles. Se fueron las notas amarillas.
 - **Movimiento mínimo**: solo la entrada CSS del hero (`.landing-rise`) y la órbita girando muy lento con CSS
   (se pausa). Sin palabra rotatoria, sin escena fijada de 220vh, sin cometa, sin marquesina de aliados ni
-  rebotes. «El camino» es una tira horizontal de seis fases ligada al scroll; «Cómo postular» es marcado estático.
+  rebotes. «El camino» es una tira horizontal de seis fases ligada al scroll; «Cómo postular» es marcado estático (desde 2026-12-03, línea de tiempo con la línea coral).
   El teléfono de «La app» conserva su recorrido (lo dispara el scroll).
 - **Tipografía**: Sora semibold, títulos de sección 28–52 px, sin resaltar una palabra con bloque de color.
-- **Ritmo de fondos**: navy (hero, camino, cierre) · blanco/claro alternados · azul hielo en «Cómo postular».
+- **Ritmo de fondos**: navy (hero, camino, cierre) · blanco/claro alternados · navy en «Cómo postular» y «Preguntas» (2026-12-03).
 - *(Reemplazado el 2026-12-03 por la franja `allies-strip.tsx`)* **Aliados** (`#aliados`, antes `allies-floating.tsx`): logos circulares que flotan con suavidad (`components/ui/floating-elements.tsx`:
   deriva aleatoria con `requestAnimationFrame`; se detiene con «reducir movimiento» y con «Pausar animaciones»).
 - La mascota no tiene sección propia: Foki flota abajo a la derecha (`floating-mascot.tsx`).

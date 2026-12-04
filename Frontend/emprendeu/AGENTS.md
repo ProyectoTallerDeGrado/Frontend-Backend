@@ -29,6 +29,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | shadcn | 4.x, estilo `base-rhea` | genera sobre **`@base-ui/react`**, no sobre Radix. `rsc: true` |
 | Iconos | `lucide-react` | |
 | Estado cliente | **`zustand`** 5 | |
+| Animación ligada al scroll | **`gsap`** 3 + `ScrollTrigger` | solo en «Lo que necesitas saber» de la landing (`use-essentials-scroll.ts`); el resto usa anime.js o bucles `requestAnimationFrame` propios |
 | Utilidad `cn` | paquete `cn`, reexportado en `lib/utils.ts` | |
 | Gestor | **pnpm** 12.9.1 | usa `pnpm`, nunca `npm`/`yarn` |
 
@@ -160,6 +161,19 @@ consumidos desde componentes cliente.
     `hooks/use-featured-bridge.ts`, donde la línea del camino sigue y su nodo se abre en un círculo blanco que cubre la
     pantalla; luego `ventures-grid.tsx` sobre blanco: muro de marcas con tarjeta que salta al pasar el cursor;
     `#destacados`, datos de `proyectos`) y la franja de **aliados** (`allies-strip.tsx`). Revelado al hacer scroll: `ScrollReveal` (`scroll-reveal.tsx`) + `[data-reveal]`.
+  - **«Lo que necesitas saber»** (`#esencial`, `essentials.tsx` + `hooks/use-essentials-scroll.ts`): scrollytelling con GSAP
+    (`pin` + `scrub`, una línea de tiempo): cinco escenas de tipografía gigante (Manrope 800) con máscara, órbita y
+    línea coral de avance, y el cierre: el núcleo crece en navy y «TÚ.» queda en un círculo de borde coral del que baja
+    la línea coral. Sin movimiento o en pausa: lista estática.
+  - **Quiénes somos** (`#nosotros`, `about-cieu.tsx` + `social-icons.tsx`, texto en `ABOUT`): última sección, con la foto
+    del coworking, la ubicación y las redes del CIE-U como iconos. Reemplaza a `closing-cta.tsx` y `allies-orbit.tsx`.
+  - **Docentes y jurados** (`#mentores`, `mentors-directory.tsx` + `hooks/use-mentor-marquee.ts`): dos cintas que giran
+    en sentidos opuestos; con el cursor encima se detienen y la foto crece (lupa) mostrando los datos.
+  - **«Cómo postular» y «Preguntas»** comparten fondo navy (`apply-path.tsx` + `hooks/use-apply-path.ts`): la línea coral
+    del «TÚ.» pasa por nodos (`PathNode` de `primitives.tsx`): baja por el título, corre en horizontal sobre los tres
+    pasos (en celular, vertical) y termina en el botón «Postula tu emprendimiento» (`[data-path-end]`), que está apagado
+    (solo borde) hasta que la línea le llega y se enciende. Se dibuja con el scroll.
+  - «El camino» ya no tiene la barra de avance gris al pie del escenario (2026-12-03).
   - **«Pausar animaciones»**: `stores/motion-store.ts` (zustand) + `components/motion-toggle.tsx`. Los bucles
     de anime.js se registran con `ambient([...])`; los temporizadores consultan `motionPaused()`; los
     bucles CSS llevan `.landing-ambient` (`html[data-motion="paused"]`).

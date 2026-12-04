@@ -8,6 +8,25 @@ import type { PublicEcosystem } from "@/features/ecosystem";
  */
 
 /** Etiquetas de acción: una sola forma de decir cada cosa en toda la página. */
+/** Última sección: quiénes somos, dónde estamos y redes oficiales del CIE-U. */
+export const ABOUT = {
+  eyebrow: "Quiénes somos",
+  title: "CIE-U",
+  fullName: "Centro de Innovación y Emprendimiento Universitario",
+  text: "Somos el centro de emprendimiento de la Facultad de Ciencias Económicas y Empresariales. Acompañamos a estudiantes de la UAGRM a convertir sus ideas en emprendimientos reales, con preincubación, asesores, capacitaciones y una red de aliados.",
+  placeTitle: "Dónde estamos",
+  place: "Facultad de Ciencias Económicas y Empresariales (FCEE) · UAGRM · Santa Cruz de la Sierra, Bolivia",
+  photoAlt: "Espacio de coworking del CIE-U en la FCEE, con el escudo de la facultad y el letrero «Coworking»",
+  photoCaption: "Nuestro espacio de coworking en la FCEE.",
+  socialTitle: "Síguenos",
+  social: {
+    facebook: "https://www.facebook.com/profile.php?id=61559919075754",
+    instagram: "https://www.instagram.com/cieu.fcee/?hl=es-la",
+    youtube: "https://www.youtube.com/@CIEU-FCEE",
+    email: "cieu.fcee@uagrm.edu.bo",
+  },
+} as const;
+
 export const CTA = {
   apply: "Postula tu emprendimiento",
   applyShort: "Postular",
@@ -157,13 +176,38 @@ export type AppFeatureKey = (typeof APP_FEATURES)[number]["key"];
 export const PHONE_TABS = ["Inicio", "Camino", "Coach", "Mentorías", "Perfil"] as const;
 
 /** «Lo esencial»: solo datos confirmados. Fechas de convocatoria y contacto se agregan cuando el CIE-U los dé. */
-export const ESSENTIALS = [
-  { term: "Costo", detail: "Gratis. Postular y participar en el programa no cuesta nada." },
-  { term: "Para quién", detail: "Estudiantes de la UAGRM, solos o con su equipo." },
-  { term: "Tu idea", detail: "Puede estar verde: la preincubación existe para validarla." },
-  { term: "Qué necesitas", detail: "Un celular para la app del emprendedor. El coach IA funciona también sin internet." },
-  { term: "Dónde", detail: "En el CIE-U de la FCEE, UAGRM, Santa Cruz." },
-] as const;
+/**
+ * «Lo que necesitas saber» (`essentials.tsx`): cinco escenas de tipografía gigante y el cierre «TÚ.».
+ * Solo condiciones confirmadas por el CIE-U.
+ */
+export const ESSENTIALS = {
+  title: "Lo que necesitas saber.",
+  lead: "Antes de postular, lo práctico.",
+  scenes: [
+    {
+      big: "0 Bs.",
+      title: "El costo no es una barrera.",
+      text: "Postular y participar en el programa es completamente gratis.",
+    },
+    { big: "UAGRM", title: "Tu talento tiene un lugar.", text: "Participa individualmente o con tu equipo." },
+    {
+      big: "1 idea.",
+      title: "No necesitas tenerlo todo resuelto.",
+      text: "La preincubación existe para ayudarte a validar tu idea.",
+    },
+    {
+      big: "1 app.",
+      title: "Tu camino, en tu bolsillo.",
+      text: "Un celular para utilizar la aplicación del emprendedor. El Coach IA también funciona sin internet.",
+    },
+    {
+      big: "CIE-U",
+      title: "Aquí comienza tu historia.",
+      text: "Facultad de Ciencias Económicas y Empresariales · UAGRM · Santa Cruz.",
+    },
+  ],
+  final: { big: "TÚ.", text: "El siguiente punto del camino eres tú." },
+} as const;
 
 export const APPLY_STEPS = [
   {

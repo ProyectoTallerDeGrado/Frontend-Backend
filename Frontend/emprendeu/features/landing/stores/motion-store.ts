@@ -2,7 +2,8 @@ import { create } from "zustand";
 
 /**
  * «Pausar animaciones» (WCAG 2.2.2): detiene lo que se mueve solo —órbitas, la palabra del titular,
- * el recorrido del teléfono en móvil—. Lo que sigue al scroll lo controla la persona y no se pausa.
+ * el recorrido del teléfono en móvil—. Lo que sigue al scroll lo controla la persona y no se pausa, salvo «Lo que
+ * necesitas saber» (`use-essentials-scroll.ts`), que con la pausa vuelve a su distribución estática.
  */
 type MotionState = {
   paused: boolean;
