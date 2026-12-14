@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/connectivity/online_controller.dart';
 import '../../../../core/error/failure.dart';
+import '../../../../core/utils/date_format.dart';
 import '../../../../shared/widgets/motion.dart';
 import '../../../auth/index.dart';
 import '../../../mentoring/index.dart';
@@ -13,6 +15,7 @@ import '../../domain/entities/chat_message.dart';
 import '../controllers/assistant_providers.dart';
 import '../controllers/local_ai_providers.dart';
 import '../controllers/local_coach_providers.dart';
+import '../controllers/own_documents_providers.dart';
 import '../widgets/message_bubble.dart';
 import '../../../../shared/widgets/state_views.dart';
 
@@ -40,7 +43,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     super.initState();
     // Con la IA del celular, trae los documentos nuevos del CIE-U (si hay red).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && ref.read(coachModeProvider) == CoachMode.device) {
+      if (mounted &&
+          ref.read(onlineProvider) &&
+          ref.read(coachModeProvider) == CoachMode.device) {
         ref.read(localKnowledgeControllerProvider.notifier).syncIfStale();
       }
     });
@@ -92,8 +97,15 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     ref.listen(coachChatControllerProvider, (_, _) => _toBottom());
     ref.listen(coachModeProvider, (_, next) {
       setState(() => _error = null);
-      if (next == CoachMode.device) {
+      if (next == CoachMode.device && ref.read(onlineProvider)) {
         ref.read(localKnowledgeControllerProvider.notifier).syncIfStale();
+      }
+    });
+    ref.listen(onlineProvider, (previous, online) {
+      if (previous == false &&
+          online &&
+          ref.read(coachModeProvider) == CoachMode.device) {
+        ref.read(localKnowledgeControllerProvider.notifier).sync();
       }
     });
 
@@ -144,6 +156,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
               ),
             ),
             if (ref.watch(localAiReadyProvider)) _ModeBar(mode: mode),
+            if (onDevice) const _ActiveDocumentControl(),
             Expanded(
               child: chat.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -382,6 +395,79 @@ class _ComposerState extends State<_Composer> {
   }
 }
 
+class _ActiveDocumentControl extends ConsumerWidget {
+  const _ActiveDocumentControl();
+
+  static const _allDocuments = -1;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chat = ref.watch(coachChatControllerProvider).value;
+    final documents = ref
+        .watch(ownDocumentsControllerProvider)
+        .value
+        ?.documents;
+    if (chat == null || documents == null) return const SizedBox.shrink();
+    final active = documents
+        .where((d) => d.id == chat.activeDocumentId)
+        .firstOrNull;
+    if (documents.isEmpty && chat.activeDocumentId == null) {
+      return const SizedBox.shrink();
+    }
+    final label = active != null
+        ? 'Archivo activo: ${active.name}'
+        : chat.activeDocumentId == null
+        ? 'Elegir archivo para el chat'
+        : 'Archivo activo no disponible';
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: PopupMenuButton<int>(
+          enabled: !chat.sending,
+          tooltip: label,
+          initialValue: chat.activeDocumentId ?? _allDocuments,
+          onSelected: (id) async {
+            final failure = await ref
+                .read(coachChatControllerProvider.notifier)
+                .selectDocument(id == _allDocuments ? null : id);
+            if (context.mounted && failure != null) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(failure.message)));
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: _allDocuments,
+              child: Text('Todas las fuentes'),
+            ),
+            for (final document in documents)
+              PopupMenuItem(value: document.id, child: Text(document.name)),
+          ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.description_outlined, size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Elegir dónde responde el coach y, en el celular, el estado de sus documentos.
 class _ModeBar extends ConsumerWidget {
   const _ModeBar({required this.mode});
@@ -392,6 +478,8 @@ class _ModeBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final knowledge = ref.watch(localKnowledgeControllerProvider).value;
+    final online = ref.watch(onlineProvider);
+    final lastSync = knowledge?.status.syncedAt;
     final String? status = switch (knowledge) {
       _ when mode != CoachMode.device => null,
       null => null,
@@ -434,12 +522,33 @@ class _ModeBar extends ConsumerWidget {
             ],
           ),
           if (status != null)
-            Row(
+            Text(
+              status,
+              style: text.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          if (mode == CoachMode.device) ...[
+            if (lastSync != null)
+              Text(
+                'Última sincronización: ${sessionWhen(lastSync)}',
+                style: text.bodySmall?.copyWith(color: AppColors.muted),
+              ),
+            if (knowledge?.error case final String error when error != status)
+              Text(
+                error,
+                style: text.bodySmall?.copyWith(color: AppColors.error),
+              ),
+            Wrap(
+              spacing: 8,
               children: [
-                Expanded(
-                  child: Text(
-                    status,
-                    style: text.bodySmall?.copyWith(color: AppColors.muted),
+                TextButton.icon(
+                  onPressed: online && knowledge?.syncing == false
+                      ? () => ref
+                            .read(localKnowledgeControllerProvider.notifier)
+                            .sync()
+                      : null,
+                  icon: const Icon(Icons.sync, size: 18),
+                  label: Text(
+                    online ? 'Actualizar guías' : 'Actualización sin red',
                   ),
                 ),
                 TextButton.icon(
@@ -449,6 +558,7 @@ class _ModeBar extends ConsumerWidget {
                 ),
               ],
             ),
+          ],
         ],
       ),
     );

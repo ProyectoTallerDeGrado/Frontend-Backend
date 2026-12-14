@@ -11,17 +11,17 @@ export const documentSchema = z.object({
   fecha_subida: z.string().nullable(),
 });
 
-/** Extensiones y tope que acepta el backend (`documents/storage.py`). */
+/** Extensiones y tope del panel para personal autorizado (`documents/storage.py`). */
 export const DOCUMENT_EXTENSIONS = [
   ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".csv",
   ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
 ];
-export const DOCUMENT_MAX_MB = 10;
+export const DOCUMENT_MAX_MB = 100;
 
 export function validateDocumentFile(file: File | null): string | null {
   if (!file || file.size === 0) return "Elige un archivo.";
   const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
   if (!DOCUMENT_EXTENSIONS.includes(ext)) return `Formato no permitido. Usa: ${DOCUMENT_EXTENSIONS.join(", ")}.`;
-  if (file.size > DOCUMENT_MAX_MB * 1024 * 1024) return `El archivo supera ${DOCUMENT_MAX_MB} MB.`;
+  if (file.size > DOCUMENT_MAX_MB * 1024 * 1024) return `El archivo supera ${DOCUMENT_MAX_MB} MiB.`;
   return null;
 }

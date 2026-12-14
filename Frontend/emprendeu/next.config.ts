@@ -19,9 +19,9 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   experimental: {
-    // La carga de documentos de conocimiento llega por una server action: el backend acepta
-    // hasta 25 MB y el formulario multipart agrega unos KB de sobrecosto.
-    serverActions: { bodySizeLimit: "26mb" },
+    // Los documentos administrativos admiten 100 MiB más el margen del formulario multipart.
+    proxyClientMaxBodySize: "101mb",
+    serverActions: { bodySizeLimit: "101mb" },
   },
 };
 

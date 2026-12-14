@@ -16,6 +16,7 @@ class LocalCoachRepositoryImpl implements LocalCoachRepository {
   final KeyValueStore _store;
 
   static const _key = 'user.coach.local_conversation';
+  static const _activeDocument = 'user.coach.active_document';
 
   /// Mensajes guardados como máximo (los más recientes).
   static const _maxStored = 100;
@@ -91,7 +92,35 @@ class LocalCoachRepositoryImpl implements LocalCoachRepository {
 
   @override
   Future<Result<void>> clearConversation() async {
-    await _store.remove(_key);
-    return const Ok(null);
+    try {
+      await _store.remove(_key);
+      await _store.remove(_activeDocument);
+      return const Ok(null);
+    } on Object {
+      return const Err(LocalAiFailure('No se pudo borrar la conversación.'));
+    }
+  }
+
+  @override
+  Future<int?> readActiveDocument() async {
+    try {
+      return int.tryParse(await _store.read(_activeDocument) ?? '');
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<Result<void>> setActiveDocument(int? documentId) async {
+    try {
+      if (documentId == null) {
+        await _store.remove(_activeDocument);
+      } else {
+        await _store.write(_activeDocument, documentId.toString());
+      }
+      return const Ok(null);
+    } on Object {
+      return const Err(LocalAiFailure('No se pudo guardar el archivo activo.'));
+    }
   }
 }

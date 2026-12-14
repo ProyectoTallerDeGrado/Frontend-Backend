@@ -272,6 +272,50 @@ async def test_bienestar_niveles_permisos_y_alcance_del_asesor(
     assert any(a["accion"] == "negocio.bienestar" for a in audit["items"])
 
 
+async def test_advisor_reads_only_active_assignments(
+    client: AsyncClient, make_user: MakeUser, login
+) -> None:
+    h, ids, mentor_id = await _world(client, make_user, login)
+
+    def read_paths(key: str) -> tuple[str, str, str]:
+        venture_id, entrepreneur_id = ids[key]
+        return (
+            f"{API}/journey?emprendimiento_id={venture_id}",
+            f"{API}/mentoring/progress?emprendimiento_id={venture_id}",
+            f"{API}/ai/sentiment/{entrepreneur_id}",
+        )
+
+    for url in read_paths("e"):
+        assert (await client.get(url, headers=h["asesor"])).status_code == 403
+        assert (await client.get(url, headers=h["coord"])).status_code == 200
+
+    enabled = await client.put(
+        f"{API}/mentoring/mentors/{mentor_id}/enabled",
+        json={"habilitado": True},
+        headers=h["coord"],
+    )
+    assert enabled.status_code == 200
+    assignment = await client.post(
+        f"{API}/mentoring/assignments",
+        json={"usuario_id": mentor_id, "emprendimiento_id": ids["e"][0]},
+        headers=h["coord"],
+    )
+    assert assignment.status_code == 201
+
+    for url in read_paths("e"):
+        assert (await client.get(url, headers=h["asesor"])).status_code == 200
+    for url in read_paths("otro"):
+        assert (await client.get(url, headers=h["asesor"])).status_code == 403
+
+    assignment_id = assignment.json()["asignacion_id"]
+    ended = await client.patch(
+        f"{API}/mentoring/assignments/{assignment_id}/end", headers=h["coord"]
+    )
+    assert ended.status_code == 200
+    for url in read_paths("e"):
+        assert (await client.get(url, headers=h["asesor"])).status_code == 403
+
+
 async def test_informe_semanal_va_a_coordinacion_y_administracion_sin_nombres(
     client: AsyncClient, make_user: MakeUser, login, session: AsyncSession
 ) -> None:

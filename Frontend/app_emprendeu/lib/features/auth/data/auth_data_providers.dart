@@ -13,7 +13,10 @@ final List<Override> authDataOverrides = [
   authRepositoryProvider.overrideWith(
     (ref) => AuthRepositoryImpl(
       AuthRemoteDataSource(ref.watch(dioProvider)),
-      AuthLocalDataSource(ref.watch(tokenStorageProvider)),
+      AuthLocalDataSource(
+        ref.watch(tokenStorageProvider),
+        cleaner: ref.watch(localDataCleanerProvider),
+      ),
     ),
   ),
 ];

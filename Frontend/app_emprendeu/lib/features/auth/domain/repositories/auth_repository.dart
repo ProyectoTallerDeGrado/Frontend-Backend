@@ -39,6 +39,7 @@ abstract interface class AuthRepository {
   Future<Result<AuthUser>> setTutorial({required bool completed});
 
   Future<String?> readToken();
-  Future<void> saveToken(String token);
+  Future<AuthSession?> readCachedSession(String token);
+  Future<void> saveSession(AuthSession session);
   Future<void> clearToken();
 }

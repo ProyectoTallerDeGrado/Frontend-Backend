@@ -55,7 +55,9 @@ class LocalKnowledgeRepositoryImpl implements LocalKnowledgeRepository {
       final wanted = {for (final d in remote.documentos) d.id: d};
 
       // Retirados en el servidor (inactivos): se borran del celular.
+      final previousCount = index.documents.length;
       index.documents.removeWhere((id, _) => !wanted.containsKey(id));
+      if (index.documents.length != previousCount) await _store.save(index);
 
       // Nuevos o recargados (otra fecha de carga o distinto número de fragmentos).
       final pending = remote.documentos.where((d) {
@@ -118,7 +120,7 @@ class LocalKnowledgeRepositoryImpl implements LocalKnowledgeRepository {
       final index = await _store.load(_embedder.embedderId);
       if (index.fragmentCount == 0) return const Ok([]);
       final q = await _embedder.embedQuery(query);
-      return Ok(searchIndex(index, q, limit));
+      return Ok(searchIndex(index, q, limit, text: query));
     } on Object {
       return const Err(
         LocalAiFailure('La IA del celular no pudo buscar en los documentos.'),

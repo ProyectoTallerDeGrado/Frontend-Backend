@@ -4,6 +4,7 @@ import { CountUp } from "@/components/data/count-up";
 import { NoAccess } from "@/components/layout/no-access";
 import { SectionHeader } from "@/components/layout/section-header";
 import { hasPermission, requireSession } from "@/features/auth";
+import { ApiError } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 
 import { getJourney } from "../server/queries";
@@ -18,7 +19,11 @@ const CHALLENGE: Record<string, { label: string; icon: LucideIcon; tone: string 
 export async function JourneyScreen({ ventureId }: { ventureId: number }) {
   const user = await requireSession();
   if (!hasPermission(user, "seguimiento:consulta")) return <NoAccess section="Progreso" />;
-  const journey = await getJourney(ventureId);
+  const journey = await getJourney(ventureId).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 403) return null;
+    throw error;
+  });
+  if (!journey) return <NoAccess section="Progreso" />;
   const done = journey.retos.filter((r) => r.estado === "cumplido").length;
 
   return (

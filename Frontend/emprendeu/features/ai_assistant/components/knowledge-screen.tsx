@@ -6,6 +6,7 @@ import { formatDateTime } from "@/lib/format";
 import { getAiStatus, getKnowledgeGaps, listKnowledge } from "../server/queries";
 import { DeactivateKnowledgeButton } from "./deactivate-knowledge-button";
 import { KnowledgeGapsSection } from "./knowledge-gaps";
+import { KnowledgeOfflineButton } from "./knowledge-offline-button";
 import { UploadKnowledgeSheet } from "./upload-knowledge-sheet";
 
 const STATES: Record<string, { label: string; tone: string }> = {
@@ -56,6 +57,7 @@ export async function KnowledgeScreen() {
             <tr className="border-b border-border bg-surface-head text-[13px] font-semibold text-muted-foreground">
               <th scope="col" className="px-5 py-3.5">Documento</th>
               <th scope="col" className="px-5 py-3.5">Estado</th>
+              <th scope="col" className="px-5 py-3.5">Coach sin conexión</th>
               <th scope="col" className="px-5 py-3.5">Fragmentos</th>
               <th scope="col" className="px-5 py-3.5">Cargado</th>
               {canManage && <th scope="col" className="px-5 py-3.5"><span className="sr-only">Acciones</span></th>}
@@ -64,7 +66,7 @@ export async function KnowledgeScreen() {
           <tbody>
             {documents.length === 0 && (
               <tr>
-                <td colSpan={canManage ? 5 : 4} className="px-5 py-10 text-center text-muted-foreground">
+                <td colSpan={canManage ? 6 : 5} className="px-5 py-10 text-center text-muted-foreground">
                   Todavía no hay documentos. Sube el primero para que el coach pueda responder con la información del CIE-U.
                 </td>
               </tr>
@@ -79,6 +81,20 @@ export async function KnowledgeScreen() {
                   </td>
                   <td className="px-5 py-3.5">
                     <span className={`rounded-full px-3 py-1 text-[13px] font-bold ${state.tone}`}>{state.label}</span>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    {d.estado === "activo" ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{d.disponible_sin_conexion ? "Publicado" : "Solo en línea"}</span>
+                        {canManage && (
+                          <KnowledgeOfflineButton
+                            id={d.documento_conocimiento_id}
+                            title={d.titulo}
+                            available={d.disponible_sin_conexion}
+                          />
+                        )}
+                      </div>
+                    ) : "—"}
                   </td>
                   <td className="px-5 py-3.5">{d.total_fragmentos}</td>
                   <td className="px-5 py-3.5 text-muted-foreground">{d.fecha_carga ? formatDateTime(d.fecha_carga) : "—"}</td>

@@ -123,12 +123,31 @@ async def upload_knowledge(
     titulo: Annotated[str, Form(min_length=1, max_length=240)],
     descripcion: Annotated[str | None, Form()] = None,
     fuente: Annotated[str | None, Form(max_length=300)] = None,
+    disponible_sin_conexion: Annotated[bool, Form()] = False,
 ) -> s.KnowledgeOut:
     """CU31: sube un archivo (txt, md, pdf o docx) y lo indexa."""
     limit = get_settings().max_upload_mb * 1024 * 1024
     data = await file.read(limit + 1)  # acota la memoria; el servicio rechaza el exceso
     return await service.ingest_file(
-        actor, file.filename or "documento", data, titulo.strip(), descripcion, fuente
+        actor,
+        file.filename or "documento",
+        data,
+        titulo.strip(),
+        descripcion,
+        fuente,
+        disponible_sin_conexion,
+    )
+
+
+@router.patch("/knowledge/{doc_id}/offline", response_model=s.KnowledgeOut)
+async def set_knowledge_offline(
+    doc_id: int,
+    body: s.KnowledgeOfflineUpdate,
+    service: Svc,
+    actor: Annotated[CurrentUser, perm("config:modificacion")],
+) -> s.KnowledgeOut:
+    return await service.set_offline_publication(
+        actor, doc_id, body.disponible_sin_conexion
     )
 
 
@@ -184,9 +203,9 @@ async def ai_status(
 async def sentiment(
     emprendedor_id: int,
     service: Svc,
-    _: Annotated[CurrentUser, Depends(require_staff_permission("ia:consulta"))],
+    actor: Annotated[CurrentUser, Depends(require_staff_permission("ia:consulta"))],
 ) -> list[s.SentimentPoint]:
-    return await service.sentiment_series(emprendedor_id)
+    return await service.sentiment_series(actor, emprendedor_id)
 
 
 @router.post("/sentiment/sync", response_model=s.SentimentSyncResult)

@@ -224,16 +224,15 @@ async def test_cu06_progreso_visible_para_el_personal_y_cu07_cu08_del_emprendedo
         await client.post(f"{API}/ventures", json={"nombre": "Mi idea"}, headers=emp)
     ).json()["emprendimiento_id"]
 
-    # CU06: el personal ve el camino de CUALQUIER emprendimiento; otro emprendedor, no
-    for who in (coord, asesor):
-        journey = await client.get(
-            f"{API}/journey?emprendimiento_id={vid}", headers=who
-        )
-        assert journey.status_code == 200
-        body = journey.json()
-        assert body["emprendimiento_id"] == vid and body["xp_total"] == 0
-        assert [e["estado"] for e in body["etapas"]][0] == "en_curso"
-        assert body["retos"][0]["estado"] == "en_curso"
+    # CU06: coordinación consulta el Camino y un asesor sin asignación recibe 403.
+    journey_url = f"{API}/journey?emprendimiento_id={vid}"
+    journey = await client.get(journey_url, headers=coord)
+    assert journey.status_code == 200
+    body = journey.json()
+    assert body["emprendimiento_id"] == vid and body["xp_total"] == 0
+    assert body["etapas"][0]["estado"] == "en_curso"
+    assert body["retos"][0]["estado"] == "en_curso"
+    assert (await client.get(journey_url, headers=asesor)).status_code == 403
     await make_user(email="e2@test.com", nombre="Otra", apellido="Emp")
     other = await login("e2@test.com")
     assert (

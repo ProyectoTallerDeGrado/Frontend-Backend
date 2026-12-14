@@ -22,6 +22,7 @@ abstract interface class OwnDocumentsRepository {
   Future<Result<List<KnowledgeMatch>>> search(
     String query, {
     required int limit,
+    int? documentId,
   });
 }
 

@@ -37,7 +37,7 @@ void main() {
     knowledge = FakeLocalKnowledgeRepository(
       current: const LocalKnowledgeStatus(documents: 2, fragments: 10),
     );
-    coach = FakeLocalCoachRepository(answer: 'Haz una tabla de costos.');
+    coach = FakeLocalCoachRepository(answer: 'Haz una tabla de costos [1].');
     ask = AskLocalCoachUseCase(
       knowledge,
       coach,
@@ -61,6 +61,55 @@ void main() {
     expect(a.answer.suggestMentor, isTrue);
     expect(coach.generateCalls, 0);
   });
+
+  test('un código exacto supera una coincidencia semántica ajena', () async {
+    knowledge.matches = const [
+      KnowledgeMatch(
+        text: 'Código HUERTO-11',
+        documentId: 2,
+        title: 'Otra guía',
+        score: .96,
+      ),
+      KnowledgeMatch(
+        text: 'Código HUERTO-47',
+        documentId: 3,
+        title: 'Guía de riego',
+        score: .40,
+      ),
+    ];
+    coach.answer = 'HUERTO-47 [1].';
+    final answer = (await ok('¿Qué significa HUERTO-47?')).answer;
+    expect(answer.text, 'HUERTO-47.');
+    expect(answer.sources, ['Guía de riego']);
+    expect(coach.lastPrompt, isNot(contains('HUERTO-11')));
+  });
+
+  test('omite fuentes disponibles que el modelo no citó', () async {
+    knowledge.matches = const [
+      _costos,
+      KnowledgeMatch(
+        text: 'Cómo evaluar riesgos',
+        documentId: 3,
+        title: 'Riesgos',
+        score: .78,
+      ),
+    ];
+    coach.answer = 'Haz una tabla de costos [1].';
+    final answer = (await ok('¿Cómo calculo mis costos y riesgos?')).answer;
+    expect(coach.lastPrompt, contains('[2] [CIE-U: Riesgos]'));
+    expect(answer.sources, ['Guía de costos']);
+  });
+
+  test(
+    'rechaza una respuesta con identificadores de cita inexistentes',
+    () async {
+      knowledge.matches = [_costos];
+      coach.answer = 'Respuesta inventada [8].';
+      final answer = (await ok('¿Cómo calculo mis costos?')).answer;
+      expect(answer.text, localCoachFallback);
+      expect(answer.sources, isEmpty);
+    },
+  );
 
   test(
     'con contexto responde, cita el documento una vez y lo guarda',
@@ -190,8 +239,8 @@ void main() {
       final a = r.valueOrNull!.answer;
       expect(coach.lastPrompt, contains('[Tu archivo: plan.pdf] Mi plan'));
       expect(coach.lastPrompt, contains('[CIE-U: Guía de costos]'));
-      expect(a.sources, ['Tu archivo: plan.pdf', 'Guía de costos']);
-      expect(a.suggestMentor, isFalse);
+      expect(a.sources, ['Tu archivo: plan.pdf']);
+      expect(a.suggestMentor, isTrue);
     });
 
     test('solo con sus archivos responde, pero sugiere un mentor', () async {
@@ -206,6 +255,34 @@ void main() {
       expect(coach.generateCalls, 1);
       expect(a.sources, ['Tu archivo: plan.pdf']);
       expect(a.suggestMentor, isTrue); // sin una guía del CIE-U que lo respalde
+    });
+
+    test('una pregunta abierta usa solo el archivo activo', () async {
+      knowledge.matches = [_costos];
+      final own = FakeOwnDocumentsRepository(
+        matches: const [
+          KnowledgeMatch(
+            text: 'Otro archivo',
+            documentId: 8,
+            title: 'otro.txt',
+            score: .99,
+            own: true,
+          ),
+          plan,
+        ],
+      );
+      coach.answer = 'El plan propone vender café en ferias [1].';
+      final withOwn = AskLocalCoachUseCase(knowledge, coach, own: own);
+      final result = await withOwn(
+        '¿De qué trata?',
+        history: const [],
+        activeDocumentId: 9,
+        onPartial: (_) {},
+      );
+      expect(coach.lastPrompt, contains('Archivo activo: plan.pdf'));
+      expect(coach.lastPrompt, isNot(contains('otro.txt')));
+      expect(coach.lastPrompt, isNot(contains('Guía de costos')));
+      expect(result.valueOrNull!.answer.sources, ['Tu archivo: plan.pdf']);
     });
   });
 }

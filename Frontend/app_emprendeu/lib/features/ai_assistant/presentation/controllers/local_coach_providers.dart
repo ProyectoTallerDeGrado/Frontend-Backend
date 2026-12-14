@@ -41,6 +41,10 @@ final clearLocalConversationUseCaseProvider = Provider(
       ClearLocalConversationUseCase(ref.watch(localCoachRepositoryProvider)),
 );
 
+final localCoachDocumentUseCaseProvider = Provider(
+  (ref) => LocalCoachDocumentUseCase(ref.watch(localCoachRepositoryProvider)),
+);
+
 final getLocalKnowledgeStatusUseCaseProvider = Provider(
   (ref) => GetLocalKnowledgeStatusUseCase(
     ref.watch(localKnowledgeRepositoryProvider),
@@ -96,21 +100,32 @@ class LocalKnowledgeController extends AsyncNotifier<LocalKnowledgeState> {
   );
 
   Future<void> sync() async {
-    final current = await future;
-    if (current.syncing || !ref.read(localAiReadyProvider)) return;
-    state = AsyncData(current.copyWith(syncing: true, error: () => null));
+    await future;
+    final current = state.value;
+    if (current == null || current.syncing || !ref.read(localAiReadyProvider)) {
+      return;
+    }
+    state = AsyncData(
+      current.copyWith(syncing: true, done: 0, total: 0, error: () => null),
+    );
     final result = await ref.read(syncLocalKnowledgeUseCaseProvider)(
       onProgress: (done, total) {
-        final now = state.value;
+        final now = ref.mounted ? state.value : null;
         if (now != null) {
           state = AsyncData(now.copyWith(done: done, total: total));
         }
       },
     );
+    if (!ref.mounted) return;
+    final cached = result is Err
+        ? (await ref.read(getLocalKnowledgeStatusUseCaseProvider)()).valueOrNull
+        : null;
+    if (!ref.mounted) return;
     final after = state.value ?? current;
     state = AsyncData(switch (result) {
       Ok(:final value) => after.copyWith(status: value, syncing: false),
       Err(:final failure) => after.copyWith(
+        status: cached,
         syncing: false,
         error: () => failure.message,
       ),

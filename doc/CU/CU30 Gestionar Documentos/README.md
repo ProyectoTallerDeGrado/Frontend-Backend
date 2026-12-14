@@ -6,7 +6,7 @@
 | Actor(es) | Coordinador y asesor (web); emprendedor (app) |
 | Cliente | Web y app móvil |
 | Fase del plan | F6 |
-| **Estado** | **✅ Implementado en web y app; aceptación en dispositivo pendiente** |
+| **Estado** | **✅ Implementado en web y app; apertura de PNG verificada en Android** |
 
 ## Descripción
 
@@ -15,7 +15,7 @@ Subir, descargar y eliminar los documentos de un emprendimiento; el emprendedor 
 ## Qué se hizo
 
 - Backend: `POST /documents` (multipart), `GET /documents`, `GET /documents/{id}/download` y `DELETE /documents/{id}`, con lista blanca de extensiones, tope de tamaño y auditoría.
-- Web: `/ventures/[id]/documents` (enlace «Documentos» en la lista de emprendimientos) con subir, descargar (ruta `.../download` que reenvía el archivo con la sesión) y eliminar.
+- Web: `/ventures/[id]/documents` (enlace «Documentos» en la lista de emprendimientos) con descarga, eliminación y subidas de hasta 100 MiB para el personal autorizado.
 - Móvil: Perfil → «Documentos» (`/venture/documents`) lista los archivos del emprendimiento. Permite subir, descargar y abrir un documento, y eliminar los propios.
 
 ## Dónde está implementado
@@ -36,8 +36,9 @@ Subir, descargar y eliminar los documentos de un emprendimiento; el emprendedor 
 
 - Backend: [subida, descarga y permisos](../../../Backend/EmprendeU/tests/test_training_documents_api.py).
 - Móvil: [pruebas de descarga](../../../Frontend/app_emprendeu/test/features/documents/documents_download_test.dart) y [pruebas de pantalla](../../../Frontend/app_emprendeu/test/features/documents/documents_screen_test.dart).
+- En un Samsung SM-S906E con Android 16, la app descargó la evidencia PNG desde Perfil → Documentos y la abrió en Galería. [Bitácora ODD](../../../odd/verification.md).
 - Revisión del 28/11/2026 por inspección de código y pruebas. Las ejecuciones y comprobaciones pendientes están en la [bitácora ODD](../../../odd/verification.md).
 
 ## Pendiente
 
-- Probar subida, descarga y apertura en navegador y en un dispositivo con una app compatible. El criterio de aceptación está en [F12-T5](../../../odd/tasks/F12-venture-documents.md).
+- Completar el recorrido en navegador y ampliar la validación móvil por plataforma, permisos y tamaño. El criterio de aceptación está en [F12-T5](../../../odd/tasks/F12-venture-documents.md).

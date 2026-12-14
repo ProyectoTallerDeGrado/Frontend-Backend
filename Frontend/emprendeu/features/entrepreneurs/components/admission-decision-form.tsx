@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 import { decideAdmissionAction } from "../server/actions";
 import type { Decision } from "../schemas/entrepreneurs-schemas";
-import type { DecisionResult } from "../types";
+import type { Admission, DecisionResult } from "../types";
 
 const OPTIONS: { value: Decision; label: string; hint: string }[] = [
   { value: "admitida", label: "Admitir", hint: "Crea la cuenta del postulante y su emprendimiento." },
@@ -24,7 +24,17 @@ const CONFIRM: Record<Decision, string> = {
 };
 
 /** CU26 · Decisión del coordinador en dos pasos: elegir y confirmar. */
-export function AdmissionDecisionForm({ id, applicant, hasDocument }: { id: number; applicant: string; hasDocument: boolean }) {
+export function AdmissionDecisionForm({
+  id,
+  applicant,
+  hasDocument,
+  status,
+}: {
+  id: number;
+  applicant: string;
+  hasDocument: boolean;
+  status: Admission["estado"];
+}) {
   const [decision, setDecision] = useState<Decision>("admitida");
   const [notes, setNotes] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -32,27 +42,32 @@ export function AdmissionDecisionForm({ id, applicant, hasDocument }: { id: numb
   const [pending, start] = useTransition();
 
   if (result?.ok) {
+    const password = result.temporaryPassword;
     return (
       <div className="flex flex-col gap-4">
         <p role="status" className="rounded-xl bg-success-tint px-4 py-3 text-sm font-semibold text-success-foreground">
           {result.message}
         </p>
-        {result.temporaryPassword && (
+        {password && (
           <div className="rounded-xl border border-border-strong p-4">
             <p className="text-sm font-semibold">Contraseña temporal de {applicant}</p>
             <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
               Entrégasela por un canal seguro. No se volverá a mostrar.
             </p>
             <div className="mt-3 flex items-center gap-2">
-              <code className="flex-1 rounded-lg bg-muted px-3 py-2.5 font-mono text-[15px] break-all">{result.temporaryPassword}</code>
+              <code className="flex-1 rounded-lg bg-muted px-3 py-2.5 font-mono text-[15px] break-all">{password}</code>
               <Button
                 type="button"
                 variant="outline"
                 className="size-11 rounded-lg"
                 aria-label="Copiar contraseña"
-                onClick={() => {
-                  void navigator.clipboard.writeText(result.temporaryPassword ?? "");
-                  toast.success("Contraseña copiada.");
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(password);
+                    toast.success("Contraseña copiada.");
+                  } catch {
+                    toast.error("No se pudo copiar. Selecciona la contraseña y cópiala manualmente.");
+                  }
                 }}
               >
                 <Copy aria-hidden="true" className="size-4" />
@@ -61,6 +76,14 @@ export function AdmissionDecisionForm({ id, applicant, hasDocument }: { id: numb
           </div>
         )}
       </div>
+    );
+  }
+
+  if (status !== "pendiente") {
+    return (
+      <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+        Esta postulación ya tiene una decisión definitiva: <strong className="capitalize">{status}</strong>.
+      </p>
     );
   }
 

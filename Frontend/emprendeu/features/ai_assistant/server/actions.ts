@@ -46,6 +46,7 @@ export async function uploadKnowledgeAction(formData: FormData): Promise<ActionR
   const source = String(formData.get("fuente") ?? "").trim();
   if (description) body.append("descripcion", description);
   if (source) body.append("fuente", source);
+  body.append("disponible_sin_conexion", String(formData.get("disponible_sin_conexion") === "true"));
 
   try {
     // Calcular los embeddings puede tardar: plazo largo.
@@ -69,6 +70,20 @@ export async function deactivateKnowledgeAction(id: number, title: string): Prom
   }
   revalidatePath("/knowledge");
   return { ok: true, message: `Documento desactivado: ${title}. El coach ya no lo usa.` };
+}
+
+export async function setKnowledgeOfflineAction(id: number, available: boolean): Promise<ActionResult> {
+  try {
+    await authedFetch(`/ai/knowledge/${id}/offline`, {
+      method: "PATCH",
+      body: { disponible_sin_conexion: available },
+    });
+  } catch (error) {
+    const denied = error instanceof ApiError && error.status === 403;
+    return { ok: false, message: denied ? "No tienes permiso para esta acción." : "No se pudo cambiar la publicación." };
+  }
+  revalidatePath("/knowledge");
+  return { ok: true, message: available ? "Documento publicado para uso sin conexión." : "El documento se retirará de los teléfonos al sincronizar." };
 }
 
 /**

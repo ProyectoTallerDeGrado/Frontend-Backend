@@ -9,7 +9,7 @@ Internet ──HTTPS──► EC2 (IP elástica) ── Caddy :80/:443 (certific
                                            ├─ emprendeu.<IP>.sslip.io ─► web  (Next.js :3000) ─┐
                                            └─ api.<IP>.sslip.io ───────► api  (FastAPI :8000) ◄─┘ red interna
                                                                           ├─ db (PostgreSQL 17 + pgvector, sin puerto público)
-                                                                          ├─ ollama (solo embeddings de la base de conocimiento)
+                                                                          ├─ ollama (embeddings y generación del Coach en línea)
                                                                           └─ alerts-job · reminders-job · wellbeing-report
 ```
 
@@ -20,10 +20,14 @@ Internet ──HTTPS──► EC2 (IP elástica) ── Caddy :80/:443 (certific
   `WEB_DOMAIN` y `API_DOMAIN` en el `.env` y crear los registros A.
 - **La web habla con la API por la red interna** (`API_URL=http://api:8000/api/v1`). El celular usa
   `https://api.<IP>.sslip.io/api/v1`.
-- **Coach IA**: corre en el celular. En el servidor solo hay Ollama con el modelo de **embeddings**
-  (`nomic-embed-text`, unos 300 MB), que se necesita para subir documentos a la base de conocimiento. El chat del
-  coach en el servidor y el análisis de ánimo con el modelo quedan desactivados (`AI_SENTIMENT_MODEL=false`).
-  El chatbot de ayuda de la web usa Gemini (`GEMINI_API_KEY`).
+- **Coach IA**: el modo en línea usa Ollama en el servidor con `OLLAMA_EMBED_MODEL` y `OLLAMA_CHAT_MODEL`
+  (`nomic-embed-text` y `llama3.2` por defecto). Ollama mantiene un modelo cargado y procesa una solicitud por
+  modelo a la vez. El modo local de Android usa los modelos descargados en el teléfono. El refinamiento de ánimo
+  por modelo queda desactivado con `AI_SENTIMENT_MODEL=false`. El chatbot de ayuda web usa Gemini.
+- **Subidas**: el panel de Emprendimientos admite archivos de hasta 100 MiB para el personal con
+  permiso de registro. La web los envía a la API por la red interna. Conserva `MAX_UPLOAD_MB=25`
+  para la Base de conocimiento y las subidas generales por la API. El dominio público de la API
+  limita el cuerpo multipart a 27 MB en Caddy.
 - **Despliegue continuo** (`.github/workflows/deploy.yml`): cada push a `main` que toque el backend, la web o
   `deploy/` sigue estos pasos:
   1. Corre las pruebas de backend y web.
@@ -115,7 +119,7 @@ repositorios publiquen.
 
 **Primer despliegue**: haz merge a `main`, o ve a *Actions → deploy → Run workflow*. Al terminar, el job
 `deploy` muestra la URL. La primera vez tarda más porque Let's Encrypt emite los certificados y Ollama descarga
-el modelo de embeddings.
+los modelos de embeddings y generación. El despliegue espera que termine la descarga antes de validar la API.
 
 ## 5. App móvil apuntando al servidor
 

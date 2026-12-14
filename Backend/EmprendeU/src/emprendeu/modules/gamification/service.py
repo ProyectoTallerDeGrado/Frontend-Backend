@@ -60,6 +60,7 @@ def longest_streak(days: set[date]) -> int:
 
 class GamificationService:
     def __init__(self, session: AsyncSession) -> None:
+        self._session = session
         self._repo = GamificationRepository(session)
         self._audit = AuditService(session)
         self._entrepreneurs = EntrepreneurService(session)
@@ -251,6 +252,13 @@ class GamificationService:
         self, user: CurrentUser, emprendimiento_id: int | None
     ) -> s.JourneyOut:
         venture_id, _ = await self._resolve_venture(user, emprendimiento_id)
+        if user.rol == "asesor":
+            # Mentorías también usa gamificación para evaluar retos e insignias.
+            from emprendeu.modules.mentoring import MentoringService
+
+            await MentoringService(self._session).require_advisor_assignment(
+                user, venture_id
+            )
         stages = await self._stage_names()
         retos = await self._repo.list_challenges(only_active=True)
         done = await self._repo.venture_challenges(venture_id)

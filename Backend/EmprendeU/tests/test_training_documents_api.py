@@ -4,6 +4,8 @@ from pathlib import Path
 
 from httpx import AsyncClient
 
+from emprendeu.core.config import get_settings
+from emprendeu.modules.documents import service as document_service
 from tests.conftest import MakeUser
 
 API = "/api/v1"
@@ -211,3 +213,40 @@ async def test_documentos_rechaza_tipos_y_tamano(
     assert big.status_code == 413 and big.json()["error"]["code"] == "payload_too_large"
     leftovers = list(Path(__import__("os").environ["UPLOAD_DIR"]).glob("*.txt"))
     assert leftovers == []  # el archivo parcial se elimina
+
+
+async def test_tope_ampliado_para_personal_autorizado(
+    client: AsyncClient, make_user: MakeUser, login, monkeypatch
+) -> None:
+    h, vid = await _world(client, make_user, login)
+    monkeypatch.setattr(get_settings(), "max_upload_mb", 1)
+    monkeypatch.setattr(document_service, "STAFF_DOCUMENT_MAX_MB", 2)
+    content = b"%PDF-1.7".ljust(2 * 1024 * 1024, b" ")
+    data = {"emprendimiento_id": str(vid)}
+
+    async def upload(role: str, pdf: bytes):
+        return await client.post(
+            f"{API}/documents",
+            files={"file": ("libro.pdf", pdf, "application/pdf")},
+            headers=h[role],
+            data=data,
+        )
+
+    result = await upload("e", content)
+    assert result.status_code == 413 and result.json()["error"]["details"] == {
+        "max_mb": 1
+    }
+    result = await upload("coord", content + b" ")
+    assert result.status_code == 413 and result.json()["error"]["details"] == {
+        "max_mb": 2
+    }
+    assert (
+        await client.get(f"{API}/documents", params=data, headers=h["coord"])
+    ).json() == []
+
+    result = await upload("coord", content)
+    assert result.status_code == 201
+    path = f"{API}/documents/{result.json()['documento_id']}"
+    downloaded = await client.get(f"{path}/download", headers=h["coord"])
+    assert downloaded.status_code == 200 and downloaded.content == content
+    assert (await client.delete(path, headers=h["coord"])).status_code == 204

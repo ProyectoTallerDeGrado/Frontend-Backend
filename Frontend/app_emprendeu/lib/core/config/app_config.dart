@@ -16,13 +16,18 @@ abstract final class AppConfig {
     'LOCAL_AI_CHAT_URL',
     defaultValue:
         'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/'
-        'resolve/main/gemma-4-E2B-it.litertlm',
+        'resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it.litertlm',
   );
 
   /// Tamaño aproximado del modelo de chat, para avisar antes de descargar.
   static const localAiChatModelBytes = int.fromEnvironment(
     'LOCAL_AI_CHAT_BYTES',
     defaultValue: 2588147712,
+  );
+  static const localAiChatModelSha256 = String.fromEnvironment(
+    'LOCAL_AI_CHAT_SHA256',
+    defaultValue:
+        '181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c',
   );
 
   /// Modelo de embeddings de la IA local (búsqueda en los documentos).
@@ -47,5 +52,10 @@ abstract final class AppConfig {
   static const localAiEmbedderBytes = int.fromEnvironment(
     'LOCAL_AI_EMBEDDER_BYTES',
     defaultValue: 164626432,
+  );
+  static const localAiEmbedderSha256 = String.fromEnvironment(
+    'LOCAL_AI_EMBEDDER_SHA256',
+    defaultValue:
+        '2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb',
   );
 }

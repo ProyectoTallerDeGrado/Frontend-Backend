@@ -312,6 +312,12 @@ class MentoringService:
                 "No tienes permiso para esta accion.",
                 details={"requerido": permission},
             )
+        await self.require_advisor_assignment(user, venture_id)
+
+    async def require_advisor_assignment(
+        self, user: CurrentUser, venture_id: int
+    ) -> None:
+        """Acota al asesor a los emprendimientos con una asignación activa."""
         if (
             user.rol == ADVISOR_ROLE
             and await self._repo.active_assignment(user.usuario_id, venture_id) is None
@@ -1329,7 +1335,7 @@ class MentoringService:
     async def list_progress(
         self, user: CurrentUser, emprendimiento_id: int | None, limit: int
     ) -> list[s.ProgressOut]:
-        venture_id, _ = await self._venture_for(user, emprendimiento_id)
+        venture_id = await self._authorized_venture(user, emprendimiento_id)
         return [
             self._progress_out(p)
             for p in await self._repo.progress_for_venture(venture_id, limit)
@@ -1456,11 +1462,7 @@ class MentoringService:
     ) -> int:
         """Emprendimiento que `user` puede consultar (miembro, personal o asesor asignado)."""
         venture_id, _ = await self._venture_for(user, emprendimiento_id)
-        if (
-            user.rol == ADVISOR_ROLE
-            and await self._repo.active_assignment(user.usuario_id, venture_id) is None
-        ):
-            raise NotAssigned
+        await self.require_advisor_assignment(user, venture_id)
         return venture_id
 
     async def history(

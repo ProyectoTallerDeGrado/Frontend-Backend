@@ -27,7 +27,7 @@ function Form({ ventureId, onDone }: { ventureId: number; onDone: () => void }) 
       }}
     >
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-7 py-6">
-        <Field label="Archivo" hint={`Formatos: ${DOCUMENT_EXTENSIONS.join(", ")}. Máximo ${DOCUMENT_MAX_MB} MB.`}>
+        <Field label="Archivo" hint={`Formatos: ${DOCUMENT_EXTENSIONS.join(", ")}. Máximo ${DOCUMENT_MAX_MB} MiB.`}>
           {(id) => (
             <input
               id={id}

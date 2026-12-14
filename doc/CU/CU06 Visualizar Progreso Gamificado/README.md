@@ -14,7 +14,7 @@ Ver el «Camino» del emprendimiento: XP, nivel, etapas completadas/actual/pendi
 
 ## Qué se hizo
 
-- `GET /journey` devuelve el camino (retos ordenados y su estado de desbloqueo) junto con el avance hacia el siguiente nivel (`xp_siguiente_nivel`, `xp_faltante`, `progreso_pct`), las `insignias` del equipo (la más antigua de cada una entre sus integrantes) y el `historial` de XP; el personal puede pedir el de un emprendimiento ajeno, un emprendedor ajeno no.
+- `GET /journey` devuelve retos ordenados, estado de desbloqueo, avance al siguiente nivel, insignias del equipo e historial de XP. El emprendedor consulta sus emprendimientos. El asesor con permiso de seguimiento consulta los que tiene asignados de forma activa. Coordinación y el resto del personal autorizado pueden consultar por ID.
 - Móvil: pestaña «Camino» (`JourneyScreen` con `JourneyPath`) e Inicio con `ProgressCard` y `NextChallengeCard`.
 - Web: `/ventures/[id]/progress` (`JourneyScreen` de solo lectura) con barra de nivel, etapas, insignias, historial de XP y retos; muestra mensajes para «sin etapas configuradas» y «sin progreso registrado».
 

@@ -52,6 +52,7 @@ class FakeLocalCoachRepository implements LocalCoachRepository {
   int generateCalls = 0;
   String lastPrompt = '';
   List<ChatMessage> stored = [];
+  int? activeDocument;
 
   @override
   Future<Result<String>> generate({
@@ -79,6 +80,16 @@ class FakeLocalCoachRepository implements LocalCoachRepository {
   @override
   Future<Result<void>> clearConversation() async {
     stored = [];
+    activeDocument = null;
+    return const Ok(null);
+  }
+
+  @override
+  Future<int?> readActiveDocument() async => activeDocument;
+
+  @override
+  Future<Result<void>> setActiveDocument(int? documentId) async {
+    activeDocument = documentId;
     return const Ok(null);
   }
 }

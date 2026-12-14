@@ -20,6 +20,7 @@ from emprendeu.modules.documents.repository import DocumentRepository
 from emprendeu.modules.documents.schemas import DocumentOut
 from emprendeu.modules.documents.storage import (
     ALLOWED_EXTENSIONS,
+    STAFF_DOCUMENT_MAX_MB,
     LocalStorage,
     extension_of,
     safe_name,
@@ -84,7 +85,14 @@ class DocumentService:
             or not await self._repo.milestone_belongs(hito_id, emprendimiento_id)
         ):
             raise MilestoneMismatch
-        stored = await self._storage.save(chunks, extension)
+        staff_upload = emprendimiento_id is not None and user.can_staff(
+            "emprendedores:registro"
+        )
+        stored = await self._storage.save(
+            chunks,
+            extension,
+            max_mb=STAFF_DOCUMENT_MAX_MB if staff_upload else None,
+        )
         doc = Documento(
             nombre=safe_name(filename),
             ruta=stored,

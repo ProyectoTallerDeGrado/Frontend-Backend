@@ -47,11 +47,13 @@ class ChatState {
     this.messages = const [],
     this.sending = false,
     this.partial,
+    this.activeDocumentId,
   });
 
   final int? conversationId;
   final List<ChatMessage> messages;
   final bool sending;
+  final int? activeDocumentId;
 
   /// Respuesta que el modelo del celular está escribiendo (texto acumulado).
   final String? partial;
@@ -60,11 +62,15 @@ class ChatState {
     List<ChatMessage>? messages,
     bool? sending,
     String? Function()? partial,
+    int? Function()? activeDocumentId,
   }) => ChatState(
     conversationId: conversationId,
     messages: messages ?? this.messages,
     sending: sending ?? this.sending,
     partial: partial != null ? partial() : this.partial,
+    activeDocumentId: activeDocumentId != null
+        ? activeDocumentId()
+        : this.activeDocumentId,
   );
 }
 
@@ -81,7 +87,8 @@ class CoachChatController extends AsyncNotifier<ChatState> {
       final messages = (await ref.watch(
         loadLocalConversationUseCaseProvider,
       )()).getOrThrow();
-      return ChatState(messages: messages);
+      final document = await ref.read(localCoachDocumentUseCaseProvider).read();
+      return ChatState(messages: messages, activeDocumentId: document);
     }
     final conversation = (await ref.watch(
       getLatestConversationUseCaseProvider,
@@ -130,6 +137,7 @@ class CoachChatController extends AsyncNotifier<ChatState> {
     final result = await ref.read(askLocalCoachUseCaseProvider)(
       text,
       history: before.messages,
+      activeDocumentId: before.activeDocumentId,
       onPartial: (partial) {
         final now = state.value;
         if (now != null && now.sending) {
@@ -140,7 +148,7 @@ class CoachChatController extends AsyncNotifier<ChatState> {
     switch (result) {
       case Ok(:final value):
         state = AsyncData(
-          ChatState(
+          before.copyWith(
             messages: [...before.messages, value.question, value.answer],
           ),
         );
@@ -165,6 +173,19 @@ class CoachChatController extends AsyncNotifier<ChatState> {
       case Err(:final failure):
         return failure;
     }
+  }
+
+  Future<Failure?> selectDocument(int? id) async {
+    final current = state.value;
+    if (!_onDevice || current == null || current.sending) return null;
+    final result = await ref.read(localCoachDocumentUseCaseProvider).select(id);
+    if (result case Err(:final failure)) return failure;
+    if (!ref.mounted || !_onDevice) return null;
+    final latest = state.value;
+    if (latest != null) {
+      state = AsyncData(latest.copyWith(activeDocumentId: () => id));
+    }
+    return null;
   }
 
   /// Empieza una conversación nueva. En línea, la anterior sigue guardada en el

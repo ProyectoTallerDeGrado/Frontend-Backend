@@ -17,6 +17,11 @@ class KnowledgeCreate(BaseModel):
     contenido: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     fuente: Annotated[str | None, StringConstraints(max_length=300)] = None
     descripcion: str | None = None
+    disponible_sin_conexion: bool = False
+
+
+class KnowledgeOfflineUpdate(BaseModel):
+    disponible_sin_conexion: bool
 
 
 class KnowledgeOut(BaseModel):
@@ -27,6 +32,7 @@ class KnowledgeOut(BaseModel):
     estado: str | None
     fecha_carga: datetime | None
     total_fragmentos: int
+    disponible_sin_conexion: bool
 
 
 class ChatRequest(BaseModel):

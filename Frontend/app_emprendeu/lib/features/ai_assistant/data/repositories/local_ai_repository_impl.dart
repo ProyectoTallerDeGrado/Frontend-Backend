@@ -66,6 +66,11 @@ class LocalAiRepositoryImpl implements LocalAiRepository {
   /// paquete no distingue «sin espacio» con un tipo propio en todas las plataformas.
   static Failure _failureFor(Object error) {
     final text = error.toString().toLowerCase();
+    if (text.contains('sha-256')) {
+      return const LocalAiFailure(
+        'El archivo descargado no pasó la verificación. Intenta descargarlo otra vez.',
+      );
+    }
     if (text.contains('space') || text.contains('enospc')) {
       return const LocalAiFailure(
         'No hay espacio suficiente en el celular. Libera espacio e intenta de nuevo.',

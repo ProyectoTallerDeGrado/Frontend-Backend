@@ -57,8 +57,8 @@ class AssistantRepository:
         )
         return [(r[0], int(r[1])) for r in (await self._session.execute(stmt)).all()]
 
-    async def active_documents(self) -> list[tuple[DocumentoConocimiento, int]]:
-        """Documentos `activo` con al menos un fragmento, del mas antiguo al mas nuevo."""
+    async def offline_documents(self) -> list[tuple[DocumentoConocimiento, int]]:
+        """Documentos activos publicados para el Coach sin conexión."""
         total = func.count(FragmentoDocumento.fragmento_documento_id)
         stmt = (
             select(DocumentoConocimiento, total)
@@ -67,7 +67,10 @@ class AssistantRepository:
                 FragmentoDocumento.documento_conocimiento_id
                 == DocumentoConocimiento.documento_conocimiento_id,
             )
-            .where(DocumentoConocimiento.estado == "activo")
+            .where(
+                DocumentoConocimiento.estado == "activo",
+                DocumentoConocimiento.disponible_sin_conexion.is_(True),
+            )
             .group_by(DocumentoConocimiento.documento_conocimiento_id)
             .order_by(DocumentoConocimiento.documento_conocimiento_id)
         )

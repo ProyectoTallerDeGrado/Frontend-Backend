@@ -233,7 +233,12 @@ class AssistantService:
         self, actor: CurrentUser, body: s.KnowledgeCreate
     ) -> s.KnowledgeOut:
         return await self._process(
-            actor, body.titulo, body.descripcion, body.fuente, body.contenido
+            actor,
+            body.titulo,
+            body.descripcion,
+            body.fuente,
+            body.contenido,
+            body.disponible_sin_conexion,
         )
 
     async def ingest_file(
@@ -244,6 +249,7 @@ class AssistantService:
         titulo: str,
         descripcion: str | None,
         fuente: str | None,
+        disponible_sin_conexion: bool = False,
     ) -> s.KnowledgeOut:
         """CU31: sube un archivo, lo trocea, calcula los embeddings y los guarda."""
         limit = get_settings().max_upload_mb * 1024 * 1024
@@ -254,7 +260,12 @@ class AssistantService:
             )
         text = extract_text(filename, data)
         return await self._process(
-            actor, titulo, descripcion, fuente or filename[:300], text
+            actor,
+            titulo,
+            descripcion,
+            fuente or filename[:300],
+            text,
+            disponible_sin_conexion,
         )
 
     async def _process(
@@ -264,6 +275,7 @@ class AssistantService:
         descripcion: str | None,
         fuente: str | None,
         text: str,
+        disponible_sin_conexion: bool,
     ) -> s.KnowledgeOut:
         """Estados: `procesando` -> `activo`, o `error` si el modelo no responde.
 
@@ -281,6 +293,7 @@ class AssistantService:
             fuente=fuente,
             estado=PROCESSING,
             fecha_carga=now(),
+            disponible_sin_conexion=disponible_sin_conexion,
         )
         await self._repo.add(doc)
         await self._repo.commit()
@@ -331,10 +344,33 @@ class AssistantService:
             estado=d.estado,
             fecha_carga=d.fecha_carga,
             total_fragmentos=fragments,
+            disponible_sin_conexion=d.disponible_sin_conexion,
         )
 
     async def list_knowledge(self) -> list[s.KnowledgeOut]:
         return [self._knowledge_out(d, n) for d, n in await self._repo.list_documents()]
+
+    async def set_offline_publication(
+        self, actor: CurrentUser, doc_id: int, published: bool
+    ) -> s.KnowledgeOut:
+        doc = await self._repo.get_document(doc_id)
+        if doc is None or doc.estado != ACTIVE:
+            raise KnowledgeNotFound
+        if doc.disponible_sin_conexion != published:
+            before = doc.disponible_sin_conexion
+            doc.disponible_sin_conexion = published
+            await self._audit.record(
+                actor.usuario_id,
+                "negocio.conocimiento",
+                doc.titulo,
+                tabla="documentos_conocimiento",
+                id_registro=doc_id,
+                antes={"disponible_sin_conexion": before},
+                despues={"disponible_sin_conexion": published},
+            )
+            await self._repo.commit()
+        _, count = await self._repo.fragments_page(doc_id, 0, 0)
+        return self._knowledge_out(doc, count)
 
     async def deactivate_knowledge(
         self, actor: CurrentUser, doc_id: int
@@ -372,7 +408,7 @@ class AssistantService:
                     fecha_carga=d.fecha_carga,
                     total_fragmentos=n,
                 )
-                for d, n in await self._repo.active_documents()
+                for d, n in await self._repo.offline_documents()
             ],
         )
 
@@ -380,9 +416,9 @@ class AssistantService:
         self, doc_id: int, params: PageParams, with_embedding: bool = True
     ) -> Page[s.FragmentOut]:
         """Fragmentos (con su vector si `with_embedding`); solo de documentos
-        `activo` (si no, 404)."""
+        activos publicados para descarga (si no, 404)."""
         doc = await self._repo.get_document(doc_id)
-        if doc is None or doc.estado != ACTIVE:
+        if doc is None or doc.estado != ACTIVE or not doc.disponible_sin_conexion:
             raise KnowledgeNotFound
         rows, total = await self._repo.fragments_page(
             doc_id, params.offset, params.page_size
@@ -689,6 +725,13 @@ class AssistantService:
                 ids[eid] = None
         return list(ids)
 
+    async def _require_sentiment_access(
+        self, actor: CurrentUser, emprendedor_id: int
+    ) -> None:
+        scope = await self._scope(actor)
+        if scope is not None and emprendedor_id not in scope:
+            raise Forbidden("Solo puedes ver a los emprendedores que tienes asignados.")
+
     @staticmethod
     def _period(desde: date | None, hasta: date | None) -> tuple[date, date]:
         end = hasta or now().date()
@@ -832,9 +875,7 @@ class AssistantService:
         """Detalle de una persona. Cada consulta queda en auditoria."""
         if await self._entrepreneurs.ref_for_entrepreneur(emprendedor_id) is None:
             raise WellbeingNotFound
-        scope = await self._scope(actor)
-        if scope is not None and emprendedor_id not in scope:
-            raise Forbidden("Solo puedes ver a los emprendedores que tienes asignados.")
+        await self._require_sentiment_access(actor, emprendedor_id)
         start, end = self._period(desde, hasta)
         rows, current = await self._rows(start, end, [emprendedor_id])
         names = await self._entrepreneurs.names_by_entrepreneur([emprendedor_id])
@@ -946,8 +987,9 @@ class AssistantService:
     # --- sentimiento (solo personal autorizado) --------------------------------
 
     async def sentiment_series(
-        self, emprendedor_id: int, weeks: int = 8
+        self, actor: CurrentUser, emprendedor_id: int, weeks: int = 8
     ) -> list[s.SentimentPoint]:
+        await self._require_sentiment_access(actor, emprendedor_id)
         since = now() - timedelta(weeks=weeks)
         buckets: dict[str, list[float]] = defaultdict(list)
         for _, when, idx in await self._repo.sentiment_since(since, emprendedor_id):

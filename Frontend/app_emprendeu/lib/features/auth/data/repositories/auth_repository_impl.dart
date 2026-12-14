@@ -86,7 +86,11 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<String?> readToken() => _local.readToken();
 
   @override
-  Future<void> saveToken(String token) => _local.saveToken(token);
+  Future<AuthSession?> readCachedSession(String token) =>
+      _local.readCachedSession(token);
+
+  @override
+  Future<void> saveSession(AuthSession session) => _local.saveSession(session);
 
   @override
   Future<void> clearToken() => _local.clearToken();

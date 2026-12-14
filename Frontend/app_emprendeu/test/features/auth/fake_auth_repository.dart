@@ -128,7 +128,19 @@ class FakeAuthRepository implements AuthRepository {
   Future<String?> readToken() async => token;
 
   @override
-  Future<void> saveToken(String value) async => token = value;
+  Future<AuthSession?> readCachedSession(String token) async => cachedSession;
+
+  AuthSession? cachedSession;
+
+  @override
+  Future<void> saveSession(AuthSession session) async {
+    token = session.accessToken;
+    cachedSession = AuthSession(
+      accessToken: token!,
+      user: session.user,
+      offline: true,
+    );
+  }
 
   @override
   Future<void> clearToken() async => token = null;

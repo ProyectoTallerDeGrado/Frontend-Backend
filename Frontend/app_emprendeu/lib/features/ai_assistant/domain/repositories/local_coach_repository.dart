@@ -16,4 +16,8 @@ abstract interface class LocalCoachRepository {
   Future<Result<void>> saveConversation(List<ChatMessage> messages);
 
   Future<Result<void>> clearConversation();
+
+  Future<int?> readActiveDocument();
+
+  Future<Result<void>> setActiveDocument(int? documentId);
 }

@@ -25,6 +25,7 @@ import 'package:app_emprendeu/features/needs/data/repositories/needs_repository_
 import 'package:app_emprendeu/features/needs/domain/entities/venture_need.dart';
 import 'package:app_emprendeu/features/ventures/data/datasources/ventures_remote_data_source.dart';
 import 'package:app_emprendeu/features/ventures/data/repositories/ventures_repository_impl.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -34,6 +35,7 @@ import '../support/fakes.dart';
 ///     API_BASE_URL=http://localhost:8000/api/v1 \
 ///     flutter test --tags integration test/integration/follow_up_backend_test.dart
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   final baseUrl = Platform.environment['API_BASE_URL'];
   final skip = baseUrl == null ? 'Define API_BASE_URL para correrla' : null;
 

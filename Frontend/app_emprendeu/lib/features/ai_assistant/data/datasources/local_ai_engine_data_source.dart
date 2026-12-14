@@ -4,6 +4,7 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
 import '../../domain/entities/local_ai_progress.dart';
+import 'model_download.dart';
 import 'text_embedder.dart';
 
 /// Envoltorio de `flutter_edge_ai` (LiteRT-LM): el único archivo que conoce el
@@ -11,17 +12,23 @@ import 'text_embedder.dart';
 /// uno de chat (redactar). Lanza las excepciones del paquete; el repositorio
 /// las convierte en `Failure`.
 class LocalAiEngineDataSource implements TextEmbedder {
-  LocalAiEngineDataSource({
+  LocalAiEngineDataSource(
+    this._downloads, {
     required this.chatModelUrl,
     required this.chatModelBytes,
+    required this.chatModelSha256,
     required this.embedderUrl,
     required this.embedderBytes,
+    required this.embedderSha256,
   });
 
   final String chatModelUrl;
   final int chatModelBytes;
+  final String chatModelSha256;
   final String embedderUrl;
   final int embedderBytes;
+  final String embedderSha256;
+  final ModelDownload _downloads;
 
   Future<void>? _ready;
   CancelToken? _cancel;
@@ -61,36 +68,42 @@ class LocalAiEngineDataSource implements TextEmbedder {
     final embedderShare = embedderBytes / total;
     try {
       if (!await _embedderInstalled()) {
+        final file = await _downloads.fetch(
+          url: embedderUrl,
+          bytes: embedderBytes,
+          digest: embedderSha256,
+          token: token,
+          progress: (p) => onProgress(
+            LocalAiProgress(
+              step: LocalAiStep.embedder,
+              percent: (p * embedderShare).round(),
+            ),
+          ),
+        );
+        token.throwIfCancelled();
         await FlutterEdgeAi.installEmbedder()
-            .modelFromNetwork(embedderUrl)
-            .withModelProgress(
-              (p) => onProgress(
-                LocalAiProgress(
-                  step: LocalAiStep.embedder,
-                  percent: (p * embedderShare).round(),
-                ),
-              ),
-            )
+            .modelFromFile(file.path)
             .withCancelToken(token)
             .install();
       }
       if (!await _chatInstalled()) {
+        final file = await _downloads.fetch(
+          url: chatModelUrl,
+          bytes: chatModelBytes,
+          digest: chatModelSha256,
+          token: token,
+          progress: (p) => onProgress(
+            LocalAiProgress(
+              step: LocalAiStep.chatModel,
+              percent: (embedderShare * 100 + p * (1 - embedderShare)).round(),
+            ),
+          ),
+        );
+        token.throwIfCancelled();
         await FlutterEdgeAi.installModel(
-              modelType: ModelType.gemma4,
-              fileType: ModelFileType.litertlm,
-            )
-            .fromNetwork(chatModelUrl)
-            .withProgress(
-              (p) => onProgress(
-                LocalAiProgress(
-                  step: LocalAiStep.chatModel,
-                  percent: (embedderShare * 100 + p * (1 - embedderShare))
-                      .round(),
-                ),
-              ),
-            )
-            .withCancelToken(token)
-            .install();
+          modelType: ModelType.gemma4,
+          fileType: ModelFileType.litertlm,
+        ).fromFile(file.path).withCancelToken(token).install();
       }
     } finally {
       if (identical(_cancel, token)) _cancel = null;
@@ -165,5 +178,6 @@ class LocalAiEngineDataSource implements TextEmbedder {
     }
     // Restos de descargas interrumpidas.
     await FlutterEdgeAi.cleanupStorage();
+    await _downloads.clear();
   }
 }

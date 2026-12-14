@@ -232,23 +232,25 @@ test/                         # espejo exacto de lib/
 - **IA en tu celular** (descarga desde Perfil): la tarjeta `LocalAiSection` (de `ai_assistant`, exportada por su
   barrel) ofrece «Descargar IA», con confirmación del tamaño y la recomendación de usar Wi‑Fi. Se descargan dos modelos
   públicos sin token, Apache-2.0: **EmbeddingGemma 2 text 270m** (~165 MB, buscar en documentos) y **Gemma 4 E2B**
-  (~2,6 GB, chat). Las URL y los tamaños se cambian con `--dart-define` (`LOCAL_AI_CHAT_URL`, `LOCAL_AI_EMBEDDER_URL`,
-  `LOCAL_AI_CHAT_BYTES`, `LOCAL_AI_EMBEDDER_BYTES`; `core/config/app_config.dart`). La barra muestra el porcentaje
-  total, ponderado por tamaño; «Cancelar descarga» detiene sin mostrar error (`LocalAiCancelledFailure`), y un corte
-  se reintenta y continúa. Instalada, ofrece «Eliminar del celular». `LocalAiController` no se descarta al salir de
+  (~2,6 GB, chat). Las URL, los tamaños y los SHA-256 se cambian con `--dart-define` en
+  `core/config/app_config.dart`. La barra muestra el porcentaje total. `ModelDownload` conserva el parcial y usa
+  HTTP Range al reintentar. Solo registra el archivo en LiteRT-LM después de comprobar el tamaño y el SHA-256.
+  «Cancelar descarga» detiene la transferencia y conserva el parcial. Instalada, ofrece «Eliminar del celular».
+  `LocalAiController` no se descarta al salir de
   Perfil: la descarga sigue mientras la app esté abierta. **Los modelos no se borran al cerrar sesión** (no son datos
-  del usuario). Solo `data/datasources/local_ai_engine_data_source.dart` importa `flutter_edge_ai`.
+  del usuario).
 - **Coach en el celular (RAG local):** con la IA instalada, el Coach responde **en el celular por defecto**
   (`coachModeProvider`); unos chips «En tu celular / En línea» permiten cambiar. Las reglas viven en
-  `AskLocalCoachUseCase` (`domain`, Dart puro): busca los `topK` = 4 fragmentos más parecidos, descarta los de
-  similitud < `LOCAL_AI_MIN_SIMILARITY` (0,45 por defecto, **sin calibrar con datos reales**: ajústalo en dispositivo)
+  `AskLocalCoachUseCase` (`domain`, Dart puro): combina similitud semántica con coincidencias de términos y códigos.
+  Selecciona hasta cuatro fragmentos y descarta los de baja relevancia con un umbral configurable
+  (`LOCAL_AI_MIN_SIMILARITY`, 0,45 por defecto)
   y, si no queda ninguno, responde el mismo texto que el servidor **sin llamar al modelo** (o, si el celular aún no
   tiene ninguna guía del CIE-U, `localCoachNoDocuments`, que lo explica). Los **saludos y la charla corta**
   («hola», «gracias», «¿qué puedes hacer?»; `isSmallTalk`) no pasan por la búsqueda: los contesta el modelo con un
   prompt corto, sin fuentes ni sugerencia de mentor. Pide un mentor si no hay
   fuentes o el tema es financiero/legal (mismas palabras clave que el backend). El prompt lleva el contexto
-  `[Título] texto`, los últimos 6 turnos y la pregunta; si piden un plan, lo da en pasos con tiempos. La respuesta se
-  ve **mientras se escribe** (`ChatState.partial`).
+  numerado, los últimos turnos y la pregunta. En respuestas documentales, el cliente valida los identificadores
+  antes de mostrar la respuesta y presenta únicamente las fuentes citadas.
   - **Índice local:** `LocalKnowledgeRepositoryImpl.sync` baja `GET /ai/knowledge/index`, borra los documentos
     retirados, y de los nuevos o recargados pide `GET /ai/knowledge/{id}/fragments?incluir_embedding=false` y
     **calcula los vectores en el celular** con EmbeddingGemma (`retrievalDocument`; la pregunta con
@@ -257,6 +259,8 @@ test/                         # espejo exacto de lib/
     base64), y si cambia el modelo de embeddings el índice se descarta. La búsqueda es coseno por fuerza bruta en
     memoria (suficiente para miles de fragmentos). Se sincroniza al terminar de instalar la IA y al abrir el Coach si
     pasaron 12 h (`LocalKnowledgeController.syncIfStale`); mientras el índice esté vacío, cada vez que se abre.
+    El Coach muestra la última sincronización, permite «Actualizar guías» y comprueba el índice al reconectar.
+    El panel controla qué documentos publica para descarga.
   - **Conversación local:** una sola, en `KeyValueStore` bajo `user.coach.local_conversation` (máx. 100 mensajes; se
     borra al cerrar sesión). «Nueva conversación» la borra. No llega al servidor, así que **no alimenta el análisis de
     sentimiento ni las alertas** (RF07); en línea todo sigue igual.
@@ -266,9 +270,11 @@ test/                         # espejo exacto de lib/
     `test/features/ai_assistant/chunk_text_fixture.json` lo generó el backend y la prueba exige el mismo resultado),
     se embebe y se guarda en `coach_own_documents.json` dentro de `userFilesDirectory()` (`core/storage`). **El
     archivo no se copia ni se sube**; un PDF escaneado sin texto se explica. Mismo nombre = se reemplaza; tope de 400
-    partes por archivo. El coach busca 4 fragmentos del CIE-U y 3 propios, los marca en el prompt como
-    `[CIE-U: …]` y `[Tu archivo: …]` y le pide comparar los archivos con las guías para recomendar mejoras. Las
-    fuentes propias se ven como «Tu archivo: …». Sin una guía del CIE-U que respalde la respuesta, sugiere un mentor.
+    partes por archivo. El Coach permite elegir un archivo activo para acotar la búsqueda a sus fragmentos y guarda
+    esa selección con el chat local. «Todas las fuentes» vuelve a buscar en ambos orígenes. Las fuentes propias se
+    ven como «Tu archivo: …».
+  - **Reapertura sin conexión:** después de validar la cuenta en línea, Auth conserva un perfil seguro asociado al
+    token. Permite abrir la app mientras ese token siga vigente y revalida la cuenta al recuperar la conexión.
   - **Al cerrar sesión** `LocalDataCleaner` borra también `userFilesDirectory()` (archivos propios), y el almacén
     descarta su copia en memoria si el archivo desapareció. El chat (`CoachChatController`) y la lista de archivos
     se reconstruyen cuando cambia el usuario (leen `authControllerProvider` por el barrel de `auth`). En pruebas de

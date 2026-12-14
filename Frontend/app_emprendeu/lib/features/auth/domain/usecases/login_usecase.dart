@@ -15,7 +15,7 @@ class LoginUseCase {
       if (!value.user.isEntrepreneur) {
         return const Result.err(WrongPlatformFailure());
       }
-      await _repository.saveToken(value.accessToken);
+      await _repository.saveSession(value);
     }
     return result;
   }

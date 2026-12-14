@@ -13,6 +13,7 @@ function Form({ onDone }: { onDone: () => void }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [source, setSource] = useState("");
+  const [offline, setOffline] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const { pending, error, run } = useRunner(onDone);
 
@@ -30,6 +31,7 @@ function Form({ onDone }: { onDone: () => void }) {
         data.append("titulo", title);
         data.append("descripcion", description);
         data.append("fuente", source);
+        data.append("disponible_sin_conexion", String(offline));
         run(() => uploadKnowledgeAction(data));
       }}
     >
@@ -58,6 +60,15 @@ function Form({ onDone }: { onDone: () => void }) {
         <Field label="Fuente" hint="Opcional. Si la dejas vacía se usa el nombre del archivo.">
           {(id) => <input id={id} value={source} onChange={(e) => setSource(e.target.value)} className={inputClass} />}
         </Field>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={offline}
+            onChange={(e) => setOffline(e.target.checked)}
+            className="size-5 accent-primary"
+          />
+          Permitir la descarga para el Coach sin conexión
+        </label>
         <p className="rounded-xl bg-blue-50 px-4 py-3 text-[13px] leading-snug">
           Al subirlo se divide en fragmentos y se calculan sus embeddings; puede tardar unos segundos. Hasta que
           termine, el documento aparece como «Procesando».

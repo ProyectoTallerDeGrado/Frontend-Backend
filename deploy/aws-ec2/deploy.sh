@@ -20,6 +20,7 @@ docker compose pull --quiet
 docker compose up -d db
 docker compose run --rm migrate
 docker compose up -d --remove-orphans
+docker compose wait ollama-pull
 
 # Espera a que la API responda dentro de la red.
 for _ in $(seq 1 30); do

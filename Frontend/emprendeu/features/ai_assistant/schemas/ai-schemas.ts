@@ -9,6 +9,7 @@ export const knowledgeSchema = z.object({
   estado: z.string().nullable(),
   fecha_carga: z.string().nullable(),
   total_fragmentos: z.number(),
+  disponible_sin_conexion: z.boolean(),
 });
 
 export const aiStatusSchema = z.object({

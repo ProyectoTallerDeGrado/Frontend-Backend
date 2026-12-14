@@ -132,12 +132,22 @@ class OwnDocumentsRepositoryImpl implements OwnDocumentsRepository {
   Future<Result<List<KnowledgeMatch>>> search(
     String query, {
     required int limit,
+    int? documentId,
   }) async {
     try {
       final index = await _store.load(_embedder.embedderId);
       if (index.fragmentCount == 0) return const Ok([]);
       final q = await _embedder.embedQuery(query);
-      return Ok(searchIndex(index, q, limit, own: true));
+      return Ok(
+        searchIndex(
+          index,
+          q,
+          limit,
+          text: query,
+          own: true,
+          documentId: documentId,
+        ),
+      );
     } on Object {
       return const Err(
         LocalAiFailure('La IA del celular no pudo buscar en tus archivos.'),

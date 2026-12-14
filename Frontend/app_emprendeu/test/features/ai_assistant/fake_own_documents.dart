@@ -55,7 +55,13 @@ class FakeOwnDocumentsRepository implements OwnDocumentsRepository {
   Future<Result<List<KnowledgeMatch>>> search(
     String query, {
     required int limit,
-  }) async => Ok(matches.take(limit).toList());
+    int? documentId,
+  }) async => Ok(
+    matches
+        .where((m) => documentId == null || m.documentId == documentId)
+        .take(limit)
+        .toList(),
+  );
 }
 
 /// Selector que devuelve [next] (o `null` = la persona canceló).

@@ -76,13 +76,16 @@ async def _world(client: AsyncClient, make_user: MakeUser, login):
     return h, vid
 
 
-async def _ingest(client: AsyncClient, headers, title: str, text: str) -> None:
+async def _ingest(
+    client: AsyncClient, headers, title: str, text: str, *, offline: bool = False
+) -> int:
     r = await client.post(
         f"{API}/ai/knowledge",
-        json={"titulo": title, "contenido": text},
+        json={"titulo": title, "contenido": text, "disponible_sin_conexion": offline},
         headers=headers,
     )
     assert r.status_code == 201, r.text
+    return r.json()["documento_conocimiento_id"]
 
 
 async def _ask(client: AsyncClient, headers, question: str, cid: int | None = None):
@@ -315,8 +318,8 @@ async def test_indice_descargable_para_el_coach_local(
     client: AsyncClient, make_user: MakeUser, login
 ) -> None:
     h, _ = await _world(client, make_user, login)
-    await _ingest(client, h["admin"], "Guia de costos", COSTOS)
-    await _ingest(client, h["admin"], "Guia de marketing", MARKETING)
+    await _ingest(client, h["admin"], "Guia de costos", COSTOS, offline=True)
+    await _ingest(client, h["admin"], "Guia de marketing", MARKETING, offline=True)
     index = await client.get(f"{API}/ai/knowledge/index", headers=h["e"])
     assert index.status_code == 200, index.text
     body = index.json()
@@ -359,6 +362,38 @@ async def test_indice_descargable_para_el_coach_local(
     # el asesor tiene `ia:consulta` desde la pantalla de Bienestar (migracion 588bb2ff36ff)
     allowed = await client.get(f"{API}/ai/knowledge/index", headers=h["asesor"])
     assert allowed.status_code == 200
+
+
+async def test_publicacion_offline_controla_descarga_sin_afectar_el_chat(
+    client: AsyncClient, make_user: MakeUser, login
+) -> None:
+    h, _ = await _world(client, make_user, login)
+    doc = await _ingest(client, h["coord"], "Solo en linea", COSTOS)
+    index = f"{API}/ai/knowledge/index"
+    fragments = f"{API}/ai/knowledge/{doc}/fragments"
+    publication = f"{API}/ai/knowledge/{doc}/offline"
+    assert (await client.get(index, headers=h["e"])).json()["documentos"] == []
+    assert (await client.get(fragments, headers=h["e"])).status_code == 404
+    assert (await _ask(client, h["e"], "Como calculo mis costos?"))["fuente"]
+
+    body = {"disponible_sin_conexion": True}
+    assert (
+        await client.patch(publication, json=body, headers=h["e"])
+    ).status_code == 403
+    published = await client.patch(publication, json=body, headers=h["coord"])
+    assert published.status_code == 200 and published.json()["disponible_sin_conexion"]
+    assert len((await client.get(index, headers=h["e"])).json()["documentos"]) == 1
+    assert (await client.get(fragments, headers=h["e"])).status_code == 200
+
+    unpublished = await client.patch(
+        publication, json={"disponible_sin_conexion": False}, headers=h["coord"]
+    )
+    assert (
+        unpublished.status_code == 200
+        and not unpublished.json()["disponible_sin_conexion"]
+    )
+    assert (await client.get(index, headers=h["e"])).json()["documentos"] == []
+    assert (await client.get(fragments, headers=h["e"])).status_code == 404
 
 
 async def test_las_fuentes_del_chat_traen_el_id_del_documento(

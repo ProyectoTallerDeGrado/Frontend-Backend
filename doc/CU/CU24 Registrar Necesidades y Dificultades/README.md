@@ -34,7 +34,4 @@ El emprendedor registra las necesidades o dificultades de su emprendimiento para
 
 - `Backend/EmprendeU/tests/test_audit_ventures_api.py::test_cambio_de_etapa_hitos_y_necesidades`
 - `Frontend/app_emprendeu/test/features/needs/` (casos de uso y pantallas)
-
-## Pendiente
-
-- Probar a mano el flujo de punta a punta.
+- El 29/11/2026 se envió una necesidad de prioridad alta desde la interfaz de Flutter contra la API local. Se verificó en Chromium que la bandeja de coordinación mostró una sola fila con el mismo emprendimiento, rubro, prioridad, descripción y estado abierto. [Bitácora del recorrido](../../../odd/verification.md#29112026--recorrido-de-admisión-y-seguimiento).

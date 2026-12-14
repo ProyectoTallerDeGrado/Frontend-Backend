@@ -18,11 +18,11 @@ Camino muestra la etapa vigente, los pasos completados y pendientes y el criteri
 | F03-T4 | Hecho | MOB | Camino, celebración, XP e insignias en Perfil. [Pruebas de pantalla](../../Frontend/app_emprendeu/test/features/gamification/). |
 | F03-T5 | Hecho | WEB | Vista de progreso e historial para personal con permiso. [CU06](<../../doc/CU/CU06 Visualizar Progreso Gamificado/README.md>). |
 | F03-T6 | Hecho | MOB | Evidencia de reto y de hito vinculada al emprendimiento. [Documentos (F12)](F12-venture-documents.md). |
-| F03-T7 | Parcial | BE/TRANS | La vista por ID comprueba pertenencia del emprendedor o permiso del personal. El servicio de gamificación no comprueba una asignación activa para el asesor. [Resolución del emprendimiento](../../Backend/EmprendeU/src/emprendeu/modules/gamification/service.py#L229). |
+| F03-T7 | Hecho | BE/WEB | El asesor requiere una asignación activa para consultar el Camino o los avances del emprendimiento. La web muestra «Sin acceso» en Progreso cuando la API devuelve 403. La prueba cubre asignación vigente y finalizada. [Prueba de alcance](../../Backend/EmprendeU/tests/test_wellbeing_api.py). |
 | F03-T8 | Pendiente | MOB/WEB | Confirmar con el CIE-U cómo se representa el «Camino Verde y Azul» del RF03 en el Camino actual. |
 
 ## Siguiente iteración
 
-**F03-T7** Validar la matriz de alcance por rol. Si el asesor solo puede consultar asignaciones activas, cubrir el par de escenarios asignado/no asignado y aplicar la regla en la API. **F03-T8** registrar la equivalencia entre etapas y pantallas o acordar el ajuste visual.
+**F03-T8** Registrar la equivalencia entre etapas y pantallas o acordar el ajuste visual.
 
 [Resultados de verificación de esta revisión](../verification.md)

@@ -61,12 +61,18 @@ export async function AdmissionDetailScreen({ id }: { id: number }) {
         </section>
         <aside className="min-w-[300px] flex-[1_1_360px] rounded-2xl border border-border bg-card p-6">
           <h2 className="mb-4 font-heading text-lg font-semibold">Decisión</h2>
-          {a.estado !== "pendiente" ? (
+          {canDecide ? (
+            <AdmissionDecisionForm
+              key={a.postulacion_id}
+              id={a.postulacion_id}
+              applicant={applicant}
+              hasDocument={Boolean(a.documento_identidad)}
+              status={a.estado}
+            />
+          ) : a.estado !== "pendiente" ? (
             <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
               Esta postulación ya tiene una decisión definitiva: <strong className="capitalize">{a.estado}</strong>.
             </p>
-          ) : canDecide ? (
-            <AdmissionDecisionForm id={a.postulacion_id} applicant={applicant} hasDocument={Boolean(a.documento_identidad)} />
           ) : (
             <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">Tu rol puede consultar las postulaciones, pero no decidirlas.</p>
           )}

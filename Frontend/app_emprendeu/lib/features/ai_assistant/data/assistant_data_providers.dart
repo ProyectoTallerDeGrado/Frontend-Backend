@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:path_provider/path_provider.dart';
@@ -12,6 +14,7 @@ import '../presentation/controllers/own_documents_providers.dart';
 import 'datasources/assistant_remote_data_source.dart';
 import 'datasources/knowledge_remote_data_source.dart';
 import 'datasources/local_ai_engine_data_source.dart';
+import 'datasources/model_download.dart';
 import 'datasources/local_knowledge_store.dart';
 import 'datasources/own_file_picker_data_source.dart';
 import 'datasources/text_extractor.dart';
@@ -24,10 +27,16 @@ import 'repositories/own_documents_repository_impl.dart';
 /// Un solo motor por app: lo comparten la descarga, la búsqueda y el chat.
 final _engineProvider = Provider(
   (ref) => LocalAiEngineDataSource(
+    ModelDownload(() async {
+      final support = await getApplicationSupportDirectory();
+      return Directory('${support.path}/coach_models');
+    }),
     chatModelUrl: AppConfig.localAiChatModelUrl,
     chatModelBytes: AppConfig.localAiChatModelBytes,
+    chatModelSha256: AppConfig.localAiChatModelSha256,
     embedderUrl: AppConfig.localAiEmbedderUrl,
     embedderBytes: AppConfig.localAiEmbedderBytes,
+    embedderSha256: AppConfig.localAiEmbedderSha256,
   ),
 );
 

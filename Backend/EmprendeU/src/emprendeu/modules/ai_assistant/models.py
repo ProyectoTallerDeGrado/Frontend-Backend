@@ -176,6 +176,9 @@ class DocumentoConocimiento(Base):
     __tablename__ = "documentos_conocimiento"
 
     descripcion: Mapped[str | None] = mapped_column(Text)
+    disponible_sin_conexion: Mapped[bool] = mapped_column(
+        Boolean, server_default=text("false")
+    )
     estado: Mapped[str | None] = mapped_column(String(40))
     fecha_carga: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.current_timestamp()

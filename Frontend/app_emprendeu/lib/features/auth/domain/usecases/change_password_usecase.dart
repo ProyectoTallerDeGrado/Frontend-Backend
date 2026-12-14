@@ -19,7 +19,7 @@ class ChangePasswordUseCase {
       newPassword: newPassword,
     );
     if (result case Ok(:final value)) {
-      await _repository.saveToken(value.accessToken);
+      await _repository.saveSession(value);
     }
     return result;
   }

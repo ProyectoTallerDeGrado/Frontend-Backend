@@ -22,6 +22,7 @@ ALLOWED_EXTENSIONS = {
     ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
 }  # fmt: skip
 CHUNK = 1024 * 256
+STAFF_DOCUMENT_MAX_MB = 100
 
 # Primeros bytes de cada formato binario permitido. La extension la escribe quien sube
 # el archivo; la firma dice que es de verdad.
@@ -70,8 +71,11 @@ class LocalStorage:
         self.root = Path(root or settings.upload_dir).resolve()
         self.max_bytes = (max_mb or settings.max_upload_mb) * 1024 * 1024
 
-    async def save(self, chunks: AsyncIterator[bytes], extension: str) -> str:
+    async def save(
+        self, chunks: AsyncIterator[bytes], extension: str, *, max_mb: int | None = None
+    ) -> str:
         """Guarda el flujo y devuelve la ruta relativa. Aborta si supera el limite."""
+        max_bytes = self.max_bytes if max_mb is None else max_mb * 1024 * 1024
         self.root.mkdir(parents=True, exist_ok=True)
         stored = f"{uuid.uuid4().hex}{extension}"
         target = self.root / stored
@@ -82,10 +86,10 @@ class LocalStorage:
             with target.open("wb") as fh:
                 async for chunk in chunks:
                     size += len(chunk)
-                    if size > self.max_bytes:
+                    if size > max_bytes:
                         raise PayloadTooLarge(
                             "El archivo supera el tamano maximo permitido.",
-                            details={"max_mb": self.max_bytes // (1024 * 1024)},
+                            details={"max_mb": max_bytes // (1024 * 1024)},
                         )
                     if not checked:
                         head += chunk[: SIGNATURE_BYTES - len(head)]

@@ -15,7 +15,7 @@ El emprendedor recibe avisos de cambios del programa y accede a ellos desde la b
 | F13-T1 | Hecho | BE | Bandeja, conteo de no leídos, lectura y registro/reasignación de dispositivos por usuario. [Rutas](../../Backend/EmprendeU/src/emprendeu/modules/notifications/router.py). |
 | F13-T2 | Hecho | BE | Avisos de mentoría, compromisos, recomendaciones, etapa, capacitación e insignia. Despacho posterior al commit y deduplicación de recordatorios. [Pruebas](../../Backend/EmprendeU/tests/test_notifications_api.py). |
 | F13-T3 | Hecho | MOB | Campana, bandeja, navegación segura, registro y limpieza del token. [App](../../Frontend/app_emprendeu/lib/features/notifications/) · [Pruebas](../../Frontend/app_emprendeu/test/features/notifications/notifications_test.dart). |
-| F13-T4 | Parcial | TRANS/MOB | Configuración Android y cliente FCM disponibles. La copia de trabajo incorpora registro del token de prueba en depuración. Queda comprobar entrega real, registro en release y ausencia del token en los logs de esa compilación. [Configuración](../../doc/notificaciones-push.md) · [Cliente FCM](../../Frontend/app_emprendeu/lib/features/notifications/data/datasources/firebase_push_messaging.dart). |
+| F13-T4 | Parcial | TRANS/MOB | Un Samsung SM-S906E con Android 16 recibió un push FCM real en segundo plano con la APK de depuración y mostró un aviso sin leer en la bandeja. Queda verificar apertura desde el aviso, registro en release y ausencia del token en los logs de esa compilación. [Bitácora](../verification.md) · [Configuración](../../doc/notificaciones-push.md). |
 | F13-T5 | Pendiente | TRANS/MOB | Configuración APNs/Firebase y aceptación iOS en dispositivo. Depende de F10-T5. |
 
 ## Siguiente iteración

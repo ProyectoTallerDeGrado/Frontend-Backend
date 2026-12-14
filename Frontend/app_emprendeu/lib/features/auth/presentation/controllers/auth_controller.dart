@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/connectivity/online_controller.dart';
 import '../../../../core/network/session_events.dart';
 import '../../../../core/storage/providers.dart';
 
@@ -18,10 +21,29 @@ class AuthController extends AsyncNotifier<AuthSession?> {
         .onExpired
         .listen((_) => logout());
     ref.onDispose(expired.cancel);
-    final result = await ref.read(restoreSessionUseCaseProvider)();
-    // Si no se pudo restaurar (p. ej. sin red) se muestra el login; el token se
-    // conserva y se reintenta en la próxima apertura.
+    ref.listen(onlineProvider, (previous, online) {
+      if (previous == false && online && state.value?.offline == true) {
+        unawaited(_revalidate());
+      }
+    });
+    final online = await ref.read(connectivitySourceProvider).isOnline();
+    final result = await ref.read(restoreSessionUseCaseProvider)(
+      hasNetwork: online,
+    );
     return result.valueOrNull;
+  }
+
+  Future<void> _revalidate() async {
+    final before = state.value;
+    final result = await ref.read(restoreSessionUseCaseProvider)();
+    if (!ref.mounted || !identical(before, state.value)) return;
+    if (result case Ok(:final value)) {
+      if (value == null) {
+        await logout();
+      } else {
+        state = AsyncData(value);
+      }
+    }
   }
 
   /// Devuelve `null` si entró, o el [Failure] para mostrarlo en el formulario.

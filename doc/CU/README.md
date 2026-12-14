@@ -42,14 +42,14 @@ Estado general revisado el **2026-11-15** contra el código de `main`. CU30 se a
 | [CU23](<CU23 Consultar Mentorias Programadas/README.md>) | Consultar Mentorías Programadas | Media | Web y app | ✅ Completado |
 | [CU24](<CU24 Registrar Necesidades y Dificultades/README.md>) | Registrar Necesidades y Dificultades | Media | App (+ web) | ✅ Completado |
 | [CU25](<CU25 Configurar Parametros de Seguimiento/README.md>) | Configurar Parámetros de Seguimiento | Baja | Web | ✅ Completado |
-| [CU26](<CU26 Gestionar Admision al Programa/README.md>) | Gestionar Admisión al Programa | Media | Web | ✅ Completado |
+| [CU26](<CU26 Gestionar Admision al Programa/README.md>) | Gestionar Admisión al Programa | Media | Web | ✅ Completado con entrega de contraseña verificada |
 | [CU27](<CU27 Gestionar Capacitaciones/README.md>) | Gestionar Capacitaciones | Media (propuesta) | Web | ✅ Completado |
 | [CU28](<CU28 Registrar Participantes y Asistencia/README.md>) | Registrar Participantes y Asistencia | Media (propuesta) | Web | ✅ Completado |
 | [CU29](<CU29 Consultar Capacitaciones/README.md>) | Consultar Capacitaciones | Media (propuesta) | App | ✅ Completado |
-| [CU30](<CU30 Gestionar Documentos/README.md>) | Gestionar Documentos | Media (propuesta) | Web y app | ✅ Implementado, con aceptación en dispositivo pendiente |
+| [CU30](<CU30 Gestionar Documentos/README.md>) | Gestionar Documentos | Media (propuesta) | Web y app | ✅ Implementado, apertura de PNG verificada en Android |
 | [CU31](<CU31 Gestionar Base de Conocimiento/README.md>) | Gestionar Base de Conocimiento | Media (propuesta) | Web | ✅ Completado |
 
-**Resumen:** 31 casos del plan con implementación y documentación. El resultado histórico de las suites corresponde al 15/11 y la aceptación en dispositivo de CU30 sigue pendiente.
+**Resumen:** 31 casos del plan con implementación y documentación. El resultado histórico de las suites corresponde al 15/11. La [bitácora ODD](../../odd/verification.md) registra las verificaciones posteriores.
 
 Fuente del alcance y las fases: `doc/Plan de finalización EmprendeU para el agente.pdf` y
 `Backend/EmprendeU/ROADMAP.md`.

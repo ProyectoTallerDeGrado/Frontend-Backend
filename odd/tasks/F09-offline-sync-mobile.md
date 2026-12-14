@@ -19,7 +19,7 @@ El emprendedor consulta y registra las operaciones permitidas sin conexión. Los
 | F09-T5 | Parcial | MOB | La cola usa `shared_preferences` mediante un almacén clave-valor. Falta justificar un motor equivalente o migrar según RBD05. [Almacenamiento](../../Frontend/app_emprendeu/lib/core/storage/). |
 | F09-T6 | Parcial | MOB | El controlador sincroniza de forma asíncrona al volver la conectividad en la app en ejecución. Falta verificar que la UI sigue disponible y aclarar el alcance cuando la app está suspendida o cerrada. [Controlador](../../Frontend/app_emprendeu/lib/features/mentoring/presentation/controllers/mentoring_providers.dart). |
 | F09-T7 | Parcial | BE/MOB | Los avances encolados incluyen notas de la bitácora de progreso. El coach local responde sin conexión, pero su clasificación no tiene cola móvil para el endpoint de sentimiento. CU24 usa un repositorio remoto; queda por decidir si las necesidades son parte del alcance RF15. [F06-T2](F06-sentiment-wellbeing.md) · [Necesidades](../../Frontend/app_emprendeu/lib/features/needs/data/repositories/needs_repository_impl.dart). |
-| F09-T8 | Pendiente | TRANS | Prueba de campo con modo avión y reinicio. [Integración móvil](../../Frontend/app_emprendeu/test/integration/). |
+| F09-T8 | Parcial | TRANS | En Android físico, un avance y un compromiso se conservaron al cerrar y abrir en modo avión. Tras reconectar, la app pidió iniciar sesión otra vez y luego sincronizó ambas operaciones sin duplicar el avance. Falta continuar con la sesión previa tras reabrir. [Bitácora](../verification.md) · [Integración móvil](../../Frontend/app_emprendeu/test/integration/home_backend_test.dart). |
 
 ## Siguiente iteración
 

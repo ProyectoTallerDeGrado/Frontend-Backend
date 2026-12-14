@@ -105,10 +105,11 @@ consumidos desde componentes cliente.
 - **Base de conocimiento** (fase 5): `features/ai_assistant` (`KnowledgeScreen`, `/knowledge`, permiso `config:consulta`;
   subir y desactivar con `config:modificacion`, es decir coordinación y administración). Muestra si Ollama responde,
   los documentos activos y la tabla con el **estado de procesamiento** (Procesando, Activo, Error, Inactivo) y los
-  fragmentos de cada uno. «Subir documento» acepta .txt, .md, .pdf y .docx de hasta 10 MB y llama a
+  fragmentos de cada uno. «Subir documento» acepta .txt, .md, .pdf y .docx de hasta 25 MiB y llama a
   `POST /ai/knowledge/upload` desde una server action con `FormData` (`lib/api-client.ts` admite `FormData` y un plazo
-  mayor, 120 s, porque calcular embeddings tarda; `next.config.ts` sube el límite de las server actions a 11 MB). Si el
-  servicio de IA no responde, el intento queda visible en estado «Error».
+  mayor, 120 s, porque calcular embeddings tarda). Si el servicio de IA no responde, el intento queda visible
+  en estado «Error». El personal autorizado decide en la subida o en la tabla qué guías se descargan al Coach
+  móvil con `PATCH /ai/knowledge/{id}/offline`.
 - **Recuperación de contraseña** (CU01, `features/auth`): «¿Olvidaste tu contraseña?» en el login → `/forgot-password`
   (`forgotPasswordAction`, pide el código al backend) → `/reset-password` (`resetPasswordAction`: correo, código de
   6 dígitos y contraseña nueva) → `/login?restablecida=1`. Ambas rutas son públicas (`proxy.ts`). El backend responde

@@ -115,6 +115,7 @@ CREATE TABLE Documentos (
 
 CREATE TABLE Documentos_conocimiento (
     Descripcion TEXT,
+    Disponible_sin_conexion BOOLEAN NOT NULL DEFAULT FALSE,
     Estado VARCHAR(40),
     Fecha_carga TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     Fuente VARCHAR(300),

@@ -22,15 +22,18 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.google.firebase.messaging.RemoteMessage
 import io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Servicio FCM nativo para mostrar avisos estilo Duolingo/chat con la cara circular de Foki
- * como avatar a la izquierda (usando `MessagingStyle`), sin depender de descargas externas ni
- * incrustar una imagen grande debajo del texto.
+ * Servicio FCM nativo para mostrar avisos estilo conversación con la cara circular de Foki
+ * a la izquierda desde la vista contraída (`MessagingStyle` + `ShortcutInfoCompat` con
+ * `IconCompat.createWithBitmap` circular compacto de 144x144 y sin `setLargeIcon` para
+ * evitar cuadros duplicados o vacíos a la derecha en HyperOS / Android 15).
  *
  * Hereda de [FlutterFirebaseMessagingService] para conservar intacta la renovación de tokens
  * del plugin `firebase_messaging`.
@@ -90,32 +93,53 @@ class FokiMessagingService : FlutterFirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val avatar = loadCircularAvatar(drawableForMood(mood))
-        val personBuilder = Person.Builder()
+        val drawableRes = drawableForMood(mood)
+        val circularAvatar = loadCircularAvatar(drawableRes)
+        val avatarIcon = circularAvatar?.let { IconCompat.createWithBitmap(it) }
+
+        val selfUser = Person.Builder()
+            .setName("EmprendeU")
+            .setKey("emprendeu_self")
+            .build()
+
+        val foki = Person.Builder()
             .setName(title)
             .setKey("foki_$mood")
-        if (avatar != null) {
-            personBuilder.setIcon(IconCompat.createWithBitmap(avatar))
-        }
-        val foki = personBuilder.build()
+            .setImportant(true)
+            .apply { if (avatarIcon != null) setIcon(avatarIcon) }
+            .build()
 
-        val style = NotificationCompat.MessagingStyle(foki)
+        val shortcutId = "foki_v2_$mood"
+        runCatching {
+            ShortcutManagerCompat.removeDynamicShortcuts(this, listOf("foki_$mood"))
+            val shortcutIntent = Intent(this, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+            }
+            val shortcut = ShortcutInfoCompat.Builder(this, shortcutId)
+                .setShortLabel(title)
+                .setLongLived(true)
+                .setPerson(foki)
+                .setIntent(shortcutIntent)
+                .apply { if (avatarIcon != null) setIcon(avatarIcon) }
+                .build()
+            ShortcutManagerCompat.pushDynamicShortcut(this, shortcut)
+        }
+
+        val style = NotificationCompat.MessagingStyle(selfUser)
+            .setGroupConversation(false)
             .addMessage(body.ifEmpty { title }, System.currentTimeMillis(), foki)
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_foki)
             .setColor(0xFF0A1A44.toInt())
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(style)
+            .setShortcutId(shortcutId)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-
-        if (avatar != null) {
-            builder.setLargeIcon(avatar)
-        }
 
         NotificationManagerCompat.from(this).notify(notificationId, builder.build())
     }

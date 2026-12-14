@@ -9,9 +9,10 @@ class RestoreSessionUseCase {
 
   final AuthRepository _repository;
 
-  Future<Result<AuthSession?>> call() async {
+  Future<Result<AuthSession?>> call({bool hasNetwork = true}) async {
     final token = await _repository.readToken();
     if (token == null) return const Result.ok(null);
+    if (!hasNetwork) return Ok(await _repository.readCachedSession(token));
 
     final result = await _repository.fetchCurrentUser(token);
     switch (result) {
@@ -20,14 +21,20 @@ class RestoreSessionUseCase {
           await _repository.clearToken();
           return const Result.ok(null);
         }
-        return Result.ok(AuthSession(accessToken: token, user: value));
+        final session = AuthSession(accessToken: token, user: value);
+        await _repository.saveSession(session);
+        return Ok(session);
       case Err(:final failure):
         // Token vencido o cuenta deshabilitada: se descarta. Un fallo de red
-        // conserva el token y se informa para reintentar.
+        // permite abrir la sesión de este dispositivo mientras siga vigente.
         if (failure is UnauthorizedFailure ||
             failure is AccountDisabledFailure) {
           await _repository.clearToken();
           return const Result.ok(null);
+        }
+        if (failure is NetworkFailure) {
+          final cached = await _repository.readCachedSession(token);
+          if (cached != null) return Ok(cached);
         }
         return Result.err(failure);
     }

@@ -10,12 +10,13 @@
 
 ## Descripción
 
-La coordinación sube documentos que alimentan al Coach IA y ve su estado de procesamiento.
+La coordinación sube documentos que alimentan al Coach IA, ve su estado de procesamiento y decide cuáles se distribuyen al teléfono para uso sin conexión.
 
 ## Qué se hizo
 
 - Backend: `GET/POST /ai/knowledge`, `POST /ai/knowledge/upload` (txt, md, pdf, docx), `DELETE /ai/knowledge/{id}` (desactiva). El documento pasa por `procesando` → `activo` o `error`.
-- Web: `/knowledge` con la lista y su estado, hoja para subir y botón para desactivar.
+- Web: `/knowledge` con la lista, el estado de procesamiento y los controles para publicar o retirar la descarga móvil. Las nuevas guías requieren marcar esa opción.
+- Móvil: el Coach sincroniza las guías publicadas mediante la API, muestra cuándo se actualizaron y permite solicitar una nueva sincronización.
 
 ## Dónde está implementado
 
@@ -26,7 +27,7 @@ La coordinación sube documentos que alimentan al Coach IA y ve su estado de pro
 
 ## Por qué se hizo así
 
-- Solo los documentos `activo` alimentan al coach; si el modelo de embeddings cae, el documento queda en `error` y no se pierde el intento.
+- Solo los documentos `activo` alimentan al Coach. El índice móvil añade el requisito `disponible_sin_conexion`. Al retirar ese permiso, la copia local se elimina en la próxima sincronización.
 
 ## Verificación
 
